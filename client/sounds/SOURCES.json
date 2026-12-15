@@ -1,0 +1,669 @@
+{
+ "about": "Avatar Dungeon sound set r1: a dark stone dungeon lit by torches, rune beacons lit by typing words, and the Warden. Every file is rendered offline by REAPER (-renderproject on a hidden desktop with a dedicated Dummy Audio config, never played) from projects written by scripts/avatar-dungeon-audio with the shared kit in scripts/audio, from real CC0 recordings and real CC0 instrument samples only; nothing is synthesized. Loops are rendered as two cycles and only the second is kept, so each loop file is exactly one seamless period.",
+ "licence": "Every file here is CC0 1.0: built only from CC0 recordings and CC0 instrument samples (sources per file).",
+ "total_bytes": 437431,
+ "files": {
+  "beacon_word": {
+   "kind": "oneshot",
+   "duration_s": 1.1,
+   "bytes": 4188,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -18.1,
+    "momentary_max_lufs": -14.0,
+    "true_peak_dbtp": -2.8,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "a word lands on a beacon: a glockenspiel A5 over a soft-mallet vibraphone D5, with a short puff of a real fire whoosh (diesel thrown on a fire) 9 dB under; hall reverb",
+   "sources": [
+    {
+     "id": "fs244926",
+     "title": "Freesound #244926 fire-whoosh.wav by hnhnh",
+     "url": "https://freesound.org/people/hnhnh/sounds/244926/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "library": "Versilian Community Sample Library (VCSL), CC0 1.0",
+     "samples": [
+      "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_D4_v2_rr1_Main.wav"
+     ]
+    },
+    {
+     "library": "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE), CC0 1.0",
+     "samples": [
+      "Percussion/Glock/glock_medium_G4.wav"
+     ]
+    }
+   ]
+  },
+  "beacon_lit": {
+   "kind": "oneshot",
+   "duration_s": 2.6,
+   "bytes": 11208,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -16.7,
+    "momentary_max_lufs": -13.9,
+    "true_peak_dbtp": -1.9,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "a beacon bursts into ghostly flame: a real gas fire lighting whoosh and a diesel fire flare rising together, blooming at 0.45 s into a VSCO-2-CE orchestral gong hit played 0.8x (lower), a vibraphone D4 under it and a faint glockenspiel D7 sparkle; hall reverb",
+   "sources": [
+    {
+     "id": "fs181577",
+     "title": "Freesound #181577 Whoosh.wav by kingsrow",
+     "url": "https://freesound.org/people/kingsrow/sounds/181577/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs244926",
+     "title": "Freesound #244926 fire-whoosh.wav by hnhnh",
+     "url": "https://freesound.org/people/hnhnh/sounds/244926/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "library": "Versilian Community Sample Library (VCSL), CC0 1.0",
+     "samples": [
+      "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_E3_v2_rr1_Main.wav"
+     ]
+    },
+    {
+     "library": "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE), CC0 1.0",
+     "samples": [
+      "Percussion/Glock/glock_medium_C6.wav",
+      "Percussion/gongHit_f.wav"
+     ]
+    }
+   ]
+  },
+  "gate_open": {
+   "kind": "dark",
+   "duration_s": 3.9,
+   "bytes": 15913,
+   "format": "mp3 mono 22050 Hz -q:a 8",
+   "loudness": {
+    "integrated_lufs": -18.2,
+    "momentary_max_lufs": -16.5,
+    "true_peak_dbtp": -1.8,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "the great gate opens: a heavy stone slab door grinding (Freesound #844329) over a second heavy stone door dragging, a rattle of real chains from 0.35 s, a low rumble from a VSCO-2-CE timpani roll played 0.75x, and a heavy stone thump as the gate stops at 3.1 s; dungeon reverb",
+   "sources": [
+    {
+     "id": "fs844329",
+     "title": "Freesound #844329 Stone Slab Door Grinding - Heavy Rock Scrape (Mono) by NahuelMartinez",
+     "url": "https://freesound.org/people/NahuelMartinez/sounds/844329/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs578491",
+     "title": "Freesound #578491 Heavy stone door opens 2 by PostProdDog",
+     "url": "https://freesound.org/people/PostProdDog/sounds/578491/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs235960",
+     "title": "Freesound #235960 Chains Rattling.wav by mffm",
+     "url": "https://freesound.org/people/mffm/sounds/235960/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs669719",
+     "title": "Freesound #669719 heavy thumps on stone.wav by vestibule-door",
+     "url": "https://freesound.org/people/vestibule-door/sounds/669719/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "library": "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE), CC0 1.0",
+     "samples": [
+      "Percussion/Timpani/Rolls/Timpani1_Roll_v5_rr1_Sum.wav"
+     ]
+    }
+   ]
+  },
+  "cage_slam": {
+   "kind": "oneshot",
+   "duration_s": 1.5,
+   "bytes": 6765,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -20.2,
+    "momentary_max_lufs": -16.0,
+    "true_peak_dbtp": -2.1,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "an iron cell door slams and its latch drops: a real prison cell door closing, heard from inside the cell (bruno.auzet, Freesound #661641), over a big heavy metal door slam thud 6 dB under and low passed for weight; small stone room",
+   "sources": [
+    {
+     "id": "fs661641",
+     "title": "Freesound #661641 locking cell's door1 .wav by bruno.auzet",
+     "url": "https://freesound.org/people/bruno.auzet/sounds/661641/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs406197",
+     "title": "Freesound #406197 door metal big heavy close kinda slam thud echo offmic.wav by kyles",
+     "url": "https://freesound.org/people/kyles/sounds/406197/",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "cage_open": {
+   "kind": "oneshot",
+   "duration_s": 2.1,
+   "bytes": 11339,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -16.3,
+    "momentary_max_lufs": -14.1,
+    "true_peak_dbtp": -4.9,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "an iron cell door unlocks and swings open: a dungeon door bolt drawn (a garden gate bolt slowed and lowered by its recordist), then the groan of a heavy wrought-iron gate's hinges; small stone room",
+   "sources": [
+    {
+     "id": "fs580443",
+     "title": "Freesound #580443 Dungeon_Lock_1.wav by bennynz",
+     "url": "https://freesound.org/people/bennynz/sounds/580443/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs399460",
+     "title": "Freesound #399460 cemeterygate8.aif by celadon_noise",
+     "url": "https://freesound.org/people/celadon_noise/sounds/399460/",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "ward_flash": {
+   "kind": "oneshot",
+   "duration_s": 1.6,
+   "bytes": 6789,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -18.0,
+    "momentary_max_lufs": -14.0,
+    "true_peak_dbtp": -2.7,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "a word bursts into stunning light: a real swung whoosh sped up 1.25x and high passed so it is airy, the top of a gas fire lighting whoosh, a fast glockenspiel run D6 F6 A6 D7 F7 and a harp run D5 to D6 under it; hall reverb",
+   "sources": [
+    {
+     "id": "fs788409",
+     "title": "Freesound #788409 Diving fins Blade side Whoosh A-B 20cm - Multi-Take by Sadiquecat",
+     "url": "https://freesound.org/people/Sadiquecat/sounds/788409/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs181577",
+     "title": "Freesound #181577 Whoosh.wav by kingsrow",
+     "url": "https://freesound.org/people/kingsrow/sounds/181577/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "library": "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE), CC0 1.0",
+     "samples": [
+      "Percussion/Glock/glock_medium_C5.wav",
+      "Percussion/Glock/glock_medium_C6.wav",
+      "Percussion/Glock/glock_medium_G5.wav",
+      "Percussion/Glock/glock_medium_G6.wav",
+      "Strings/Harp/KSHarp_B5_mf.wav",
+      "Strings/Harp/KSHarp_C5_mf.wav",
+      "Strings/Harp/KSHarp_D6_mf.wav",
+      "Strings/Harp/KSHarp_E5_mf.wav",
+      "Strings/Harp/KSHarp_G5_mf.wav"
+     ]
+    }
+   ]
+  },
+  "word_wrong": {
+   "kind": "soft",
+   "duration_s": 0.4,
+   "bytes": 1562,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -28.0,
+    "momentary_max_lufs": -28.0,
+    "true_peak_dbtp": -3.0,
+    "target": "momentary max -18.0 LUFS"
+   },
+   "notes": "a refused word: a soft dull knock of two large cobblestone blocks played 0.9x and low passed at 2.2 kHz, with a small stone knock 8 dB under; nearly dry",
+   "sources": [
+    {
+     "id": "fs268055",
+     "title": "Freesound #268055 two large cobblestone blocks by jobel0092",
+     "url": "https://freesound.org/people/jobel0092/sounds/268055/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs530354",
+     "title": "Freesound #530354 Stone.wav by danielpodlovics",
+     "url": "https://freesound.org/people/danielpodlovics/sounds/530354/",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "lights_out": {
+   "kind": "oneshot",
+   "duration_s": 2.6,
+   "bytes": 12325,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -16.1,
+    "momentary_max_lufs": -14.2,
+    "true_peak_dbtp": -1.5,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "a gust blows the torches low: a heavy gust of real wind (high passed to drop the mic buffeting), a flame struggling and blowing out (Freesound #826338) and a candle flickering in a breeze under it; dungeon reverb",
+   "sources": [
+    {
+     "id": "fs565140",
+     "title": "Freesound #565140 Heavy gusts of wind by SamsterBirdies",
+     "url": "https://freesound.org/people/SamsterBirdies/sounds/565140/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs826338",
+     "title": "Freesound #826338 Candle flame flickers, blown out by DeqstersLab",
+     "url": "https://freesound.org/people/DeqstersLab/sounds/826338/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs204531",
+     "title": "Freesound #204531 Candle flicker/ blown out x4 by peridactyloptrix",
+     "url": "https://freesound.org/people/peridactyloptrix/sounds/204531/",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "rescue": {
+   "kind": "oneshot",
+   "duration_s": 2.1,
+   "bytes": 9467,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -16.9,
+    "momentary_max_lufs": -14.0,
+    "true_peak_dbtp": -2.3,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "a caged friend is freed: a dungeon door bolt unlocking (clank at 0.1 s), then a warm harp D major rise D4 F#4 A4 D5 over a soft cello D3 and viola A3 F#4 swell; small hall",
+   "sources": [
+    {
+     "id": "fs580442",
+     "title": "Freesound #580442 Dungeon_Lock_2.wav by bennynz",
+     "url": "https://freesound.org/people/bennynz/sounds/580442/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "library": "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE), CC0 1.0",
+     "samples": [
+      "Strings/Cello Section/susvib/susvib_D2_v3_1.wav",
+      "Strings/Harp/KSHarp_A4_mf.wav",
+      "Strings/Harp/KSHarp_D4_mf.wav",
+      "Strings/Harp/KSHarp_E5_mf.wav",
+      "Strings/Harp/KSHarp_F4_mf.wav",
+      "Strings/Viola Section/susvib/ViolaEns_susvib_F3_v2_1.wav",
+      "Strings/Viola Section/susvib/ViolaEns_susvib_G2_v2_1.wav"
+     ]
+    }
+   ]
+  },
+  "drip_a": {
+   "kind": "soft",
+   "duration_s": 1.152,
+   "bytes": 3980,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -24.5,
+    "momentary_max_lufs": -21.7,
+    "true_peak_dbtp": -1.7,
+    "target": "momentary max -18.0 LUFS"
+   },
+   "notes": "a single drop of water (Freesound #22438, Lunardrive) with its own slight reverb, in a small cave reverb",
+   "sources": [
+    {
+     "id": "fs22438",
+     "title": "Freesound #22438 Drip.wav by Lunardrive",
+     "url": "https://freesound.org/people/Lunardrive/sounds/22438/",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "drip_b": {
+   "kind": "soft",
+   "duration_s": 0.57,
+   "bytes": 2733,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -20.4,
+    "momentary_max_lufs": -17.8,
+    "true_peak_dbtp": -2.9,
+    "target": "momentary max -18.0 LUFS"
+   },
+   "notes": "a single drop of water falling (Freesound #842164, AardsReal), in a small cave reverb",
+   "sources": [
+    {
+     "id": "fs842164",
+     "title": "Freesound #842164 Water Drip Free by AardsReal",
+     "url": "https://freesound.org/people/AardsReal/sounds/842164/",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "drip_c": {
+   "kind": "soft",
+   "duration_s": 1.05,
+   "bytes": 3772,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -33.9,
+    "momentary_max_lufs": -27.9,
+    "true_peak_dbtp": -2.4,
+    "target": "momentary max -18.0 LUFS"
+   },
+   "notes": "one drip from a cave dripping recording (Freesound #177958, Sclolex) played 1.05x, cut to 0.8 s, small cave reverb",
+   "sources": [
+    {
+     "id": "fs177958",
+     "title": "Freesound #177958 Water Dripping in Cave.wav by Sclolex",
+     "url": "https://freesound.org/people/Sclolex/sounds/177958/",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "step_a": {
+   "kind": "soft",
+   "duration_s": 0.32,
+   "bytes": 2239,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -24.3,
+    "momentary_max_lufs": -24.3,
+    "true_peak_dbtp": -1.5,
+    "target": "momentary max -18.0 LUFS"
+   },
+   "notes": "one shoe step on a hard stone patio (Freesound #637555, kyles), with a step in a stone-floored room 12 dB under; dry",
+   "sources": [
+    {
+     "id": "fs637555",
+     "title": "Freesound #637555 footsteps shoes walk hard floor stone patio nice.flac by kyles",
+     "url": "https://freesound.org/people/kyles/sounds/637555/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs757207",
+     "title": "Freesound #757207 Footsteps stone floor by HenKonen",
+     "url": "https://freesound.org/people/HenKonen/sounds/757207/",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "step_b": {
+   "kind": "soft",
+   "duration_s": 0.32,
+   "bytes": 2030,
+   "format": "mp3 mono 22050 Hz -q:a 7",
+   "loudness": {
+    "integrated_lufs": -24.5,
+    "momentary_max_lufs": -24.5,
+    "true_peak_dbtp": -1.4,
+    "target": "momentary max -18.0 LUFS"
+   },
+   "notes": "the next shoe step from the same stone patio walk (Freesound #637555), with another stone room step 12 dB under; dry",
+   "sources": [
+    {
+     "id": "fs637555",
+     "title": "Freesound #637555 footsteps shoes walk hard floor stone patio nice.flac by kyles",
+     "url": "https://freesound.org/people/kyles/sounds/637555/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs757207",
+     "title": "Freesound #757207 Footsteps stone floor by HenKonen",
+     "url": "https://freesound.org/people/HenKonen/sounds/757207/",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "warden_step_a": {
+   "kind": "dark",
+   "duration_s": 0.85,
+   "bytes": 3693,
+   "format": "mp3 mono 22050 Hz -q:a 8",
+   "loudness": {
+    "integrated_lufs": -24.7,
+    "momentary_max_lufs": -20.4,
+    "true_peak_dbtp": -1.5,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "a huge slow footfall: a foley step on a concrete slab (Freesound #813622) played 0.72x, a heavy stone thump 0.8x, a VSCO-2-CE taiko mallet hit at 0.6x for weight, and a foot dragging on the floor after it; dark dungeon reverb",
+   "sources": [
+    {
+     "id": "fs813622",
+     "title": "Freesound #813622 Footsteps - Stone, Rock, Concrete, Cement by SecureSubset",
+     "url": "https://freesound.org/people/SecureSubset/sounds/813622/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs669719",
+     "title": "Freesound #669719 heavy thumps on stone.wav by vestibule-door",
+     "url": "https://freesound.org/people/vestibule-door/sounds/669719/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs221650",
+     "title": "Freesound #221650 Footstep Drag Indoors .wav by abbahoot",
+     "url": "https://freesound.org/people/abbahoot/sounds/221650/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "library": "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE), CC0 1.0",
+     "samples": [
+      "VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_f_1.wav"
+     ]
+    }
+   ]
+  },
+  "warden_step_b": {
+   "kind": "dark",
+   "duration_s": 0.85,
+   "bytes": 3278,
+   "format": "mp3 mono 22050 Hz -q:a 8",
+   "loudness": {
+    "integrated_lufs": -28.2,
+    "momentary_max_lufs": -21.7,
+    "true_peak_dbtp": -1.6,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "a second huge footfall: another concrete slab foley step (Freesound #813622) at 0.68x, another heavy thump at 0.8x, the taiko mallet weight, and a foot drag scrape (Freesound #616305); dark dungeon reverb",
+   "sources": [
+    {
+     "id": "fs813622",
+     "title": "Freesound #813622 Footsteps - Stone, Rock, Concrete, Cement by SecureSubset",
+     "url": "https://freesound.org/people/SecureSubset/sounds/813622/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs669719",
+     "title": "Freesound #669719 heavy thumps on stone.wav by vestibule-door",
+     "url": "https://freesound.org/people/vestibule-door/sounds/669719/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs616305",
+     "title": "Freesound #616305 MUS136_YSwanson and ARaneses_Week2 Foot Drag.wav by Swansony",
+     "url": "https://freesound.org/people/Swansony/sounds/616305/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "library": "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE), CC0 1.0",
+     "samples": [
+      "VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_f_1.wav"
+     ]
+    }
+   ]
+  },
+  "amb_dungeon": {
+   "kind": "ambience",
+   "duration_s": 30.5,
+   "bytes": 88218,
+   "format": "mp3 mono 22050 Hz -b:a 24k -abr 1",
+   "loudness": {
+    "integrated_lufs": -24.1,
+    "momentary_max_lufs": -18.3,
+    "true_peak_dbtp": -3.5,
+    "target": "integrated -24.0 LUFS"
+   },
+   "notes": "30 s loop: the dark room tone of a huge karst cave chamber (Ojo Guarena, recorded in total darkness) with its own distant drips, the quiet sparse drips of a lava cave under it, a faint low draft of wind howling down a stairwell tunnel, and one far-off chain clink at 17 s with cave reverb; beds crossfaded 3 s over the seam",
+   "sources": [
+    {
+     "id": "fs609161",
+     "title": "Freesound #609161 Many drops of water in a big cave (Karstic system Ojo Guare\u00f1a, Burgos, Spain) by nomadas",
+     "url": "https://freesound.org/people/nomadas/sounds/609161/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs343742",
+     "title": "Freesound #343742 cave 01 by rucisko",
+     "url": "https://freesound.org/people/rucisko/sounds/343742/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs454356",
+     "title": "Freesound #454356 wind drone howl tunnel stairwell5 eerie.flac by kyles",
+     "url": "https://freesound.org/people/kyles/sounds/454356/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs675456",
+     "title": "Freesound #675456 S09-03 Rattling chains or spurs; high metal clinks and ringing.wav by craigsmith",
+     "url": "https://freesound.org/people/craigsmith/sounds/675456/",
+     "licence": "CC0 1.0"
+    }
+   ],
+   "loop": {
+    "samples": 661500,
+    "samplerate": 22050,
+    "seamless": true
+   }
+  },
+  "torch_loop": {
+   "kind": "torch",
+   "duration_s": 10.5,
+   "bytes": 39780,
+   "format": "mp3 mono 22050 Hz -b:a 24k -abr 1",
+   "loudness": {
+    "integrated_lufs": -23.8,
+    "momentary_max_lufs": -19.4,
+    "true_peak_dbtp": -1.7,
+    "target": "integrated -24.0 LUFS"
+   },
+   "notes": "10 s loop: a close fire's steady roar with wood cracks (craigsmith R24-12 Fire Burning), a small campfire's bright crackle and air above it, and close crackling sticks a little under; beds crossfaded 1.2 s over the seam, a touch of presence so it reads as a nearby wall torch",
+   "sources": [
+    {
+     "id": "fs483317",
+     "title": "Freesound #483317 R24-12-Fire Burning.wav by craigsmith",
+     "url": "https://freesound.org/people/craigsmith/sounds/483317/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs637523",
+     "title": "Freesound #637523 fire small campfire crackling short +air tone.flac by kyles",
+     "url": "https://freesound.org/people/kyles/sounds/637523/",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "fs588401",
+     "title": "Freesound #588401 Campfire Close Crackling Sticks.mp3 by FunWithSound",
+     "url": "https://freesound.org/people/FunWithSound/sounds/588401/",
+     "licence": "CC0 1.0"
+    }
+   ],
+   "loop": {
+    "samples": 220500,
+    "samplerate": 22050,
+    "seamless": true
+   }
+  },
+  "music_hunt": {
+   "kind": "music",
+   "duration_s": 40.5,
+   "bytes": 187200,
+   "format": "mp3 mono 32000 Hz -b:a 40k -abr 1",
+   "loudness": {
+    "integrated_lufs": -19.9,
+    "momentary_max_lufs": -13.5,
+    "true_peak_dbtp": -2.3,
+    "target": "integrated -20.0 LUFS"
+   },
+   "notes": "original hunt layer in D minor, 60 bpm, 10 bars (40 s), sparse and distant, made to sit over Word Bomb's dungeon drone while the Warden is close: a contrabass D pedal that never breaks, low cellos moving D - Bb - A with a semitone rub, pianissimo cello tremolo clusters swelling in and out, a faint high violin tremolo, three soft low piano clusters, far-off giant drum and concert bass drum strikes in a long hall with no steady beat, one bowed cymbal shimmer and a timpani roll on A that falls back into the D pedal at the loop",
+   "sources": [
+    {
+     "library": "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE), CC0 1.0",
+     "samples": [
+      "BKCtbss_SusNV_D1_v1_rr1.wav",
+      "EthnicLargeMallet_hit_mf_1.wav",
+      "EthnicLargeMallet_hit_pp_1.wav",
+      "Percussion/susCymb1-bow-3.wav",
+      "Player_vl1_rr1_A-1.wav",
+      "Player_vl1_rr1_A0.wav",
+      "Player_vl1_rr1_B-1.wav",
+      "Player_vl1_rr1_C#0.wav",
+      "Player_vl1_rr1_D#0.wav",
+      "Player_vl1_rr1_D#1.wav",
+      "Player_vl1_rr1_F0.wav",
+      "Timpani1_Roll_v3_rr1_Sum.wav",
+      "VlnEns_Trem_B4_v1.wav",
+      "VlnEns_Trem_G4_v1.wav",
+      "bdrum3_mp_1.wav",
+      "bdrum_mp_1.wav",
+      "bdrum_mp_2.wav",
+      "susCymb1-bow-3.wav",
+      "susvib_B1_v1_1.wav",
+      "susvib_D2_v1_1.wav",
+      "susvib_G1_v1_1.wav",
+      "trem_B1_v1_1.wav",
+      "trem_D2_v1_1.wav",
+      "trem_G1_v1_1.wav"
+     ]
+    }
+   ],
+   "loop": {
+    "samples": 1280000,
+    "samplerate": 32000,
+    "seamless": true
+   }
+  },
+  "escape": {
+   "kind": "jingle",
+   "duration_s": 4.117,
+   "bytes": 20952,
+   "format": "mp3 mono 32000 Hz -q:a 6",
+   "loudness": {
+    "integrated_lufs": -18.4,
+    "momentary_max_lufs": -14.1,
+    "true_peak_dbtp": -3.6,
+    "target": "momentary max -14.0 LUFS"
+   },
+   "notes": "short relief jingle: harp rising D minor figure that turns to D major and rings out, over a soft cello and viola swell on D; resolves (about 3 s)",
+   "sources": [
+    {
+     "library": "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE), CC0 1.0",
+     "samples": [
+      "KSHarp_A4_mf.wav",
+      "KSHarp_B3_mf.wav",
+      "KSHarp_D4_mf.wav",
+      "KSHarp_E3_mf.wav",
+      "KSHarp_E5_mf.wav",
+      "KSHarp_F4_mf.wav",
+      "KSHarp_G3_mf.wav",
+      "ViolaEns_susvib_F3_v1_1.wav",
+      "susvib_A2_v1_1.wav",
+      "susvib_D2_v1_1.wav"
+     ]
+    }
+   ]
+  }
+ }
+}

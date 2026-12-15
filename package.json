@@ -1,0 +1,27 @@
+{
+  "name": "wordbombio-avatar-dungeon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A horror party game for Word Bomb: walk a dark dungeon as your own avatar, light the beacons with words and escape the Warden",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --import tsx server.ts",
+    "dev": "node --env-file-if-exists=.env --import tsx server.ts --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "preview": "wordbomb preview client --host preview.js --file avatar-toolkit=node_modules/@wordbombio/avatar-toolkit/dist/client"
+  },
+  "dependencies": {
+    "@wordbombio/avatar-toolkit": "^0.1.0",
+    "@wordbombio/sdk": "^5.5.0",
+    "tsx": "^4.19.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.8.4",
+    "typescript": "^5.9.0"
+  }
+}

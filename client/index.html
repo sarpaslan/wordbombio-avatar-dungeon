@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Avatar Dungeon</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"@wordbombio/avatar-toolkit":"./avatar-toolkit/index.js","@wordbombio/avatar-toolkit/move":"./avatar-toolkit/move.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="labels"></div>
+<div id="lintel" hidden>
+  <div id="clock"></div>
+  <div id="beacons"></div>
+  <div id="gate"><i></i><i></i><i></i></div>
+</div>
+<div id="whispers"></div>
+<div id="center"><b></b></div>
+<div id="tray">
+  <div id="said"></div>
+  <div id="ward" hidden>
+    <div id="sigil"><i></i></div>
+    <div id="ward-tiles" class="tiles"></div>
+    <i id="ward-fill"></i>
+  </div>
+  <form id="entry" autocomplete="off">
+    <input id="word" type="text" maxlength="40" enterkeyhint="send" autocapitalize="characters" spellcheck="false">
+  </form>
+  <button id="speak" type="button">Say a word</button>
+</div>
+<button id="dash" type="button" aria-label="Dash" aria-keyshortcuts="Space" hidden>
+<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="29"/><circle id="dash-arc" class="arc" cx="32" cy="32" r="29" pathLength="100"/></svg>
+<svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 24h12M8 32h14M12 40h12" class="streak"/><path d="M30 20l12 12-12 12M40 20l12 12-12 12" class="chevron"/></svg>
+</button>
+<div id="stick" hidden><div id="knob"></div></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

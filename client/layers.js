@@ -1,0 +1,10 @@
+export const TEX = 256;
+export const FLOOR = 0;
+export const BRICK = 1;
+export const WOOD = 2;
+export const IRON = 3;
+export const TOP = 4;
+export const CLOTH = 5;
+export const STONE = 6;
+export const COBBLE = 7;
+export const LAYERS = 8;
