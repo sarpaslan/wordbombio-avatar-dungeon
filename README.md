@@ -8,7 +8,7 @@ The screen shows only a few things. At the top: the clock, one socket per beacon
 
 <img src="docs/gate.webp" width="480" alt="The cage gate in torchlight">
 
-*All five beacons lit: the gate is open. Get out.
+*All five beacons lit: the gate is open. Get out.*
 
 <img src="docs/phone.webp" width="240" alt="Six players in the first room on a phone">
 
