@@ -176,7 +176,6 @@ export function buildLevel(level) {
       b.v.push(x, 0, z + step, 0, 1, 0, uv[6], uv[7], d, d * 0.97, d * 0.94, FLOOR, 0, 0, 0, 0);
     }
   }
-  sanctuary(b, level);
   const ct = level.court;
   b.quad([ct.x0, 0, ct.z0], [ct.x1, 0, ct.z0], [ct.x1, 0, ct.z1 + 0.6], [ct.x0, 0, ct.z1 + 0.6], [0, 1, 0], [ct.x0 * 0.4, ct.z0 * 0.4, ct.x1 * 0.4, ct.z0 * 0.4, ct.x1 * 0.4, ct.z1 * 0.4, ct.x0 * 0.4, ct.z1 * 0.4], [0.75, 0.8, 0.85], COBBLE);
 
@@ -397,54 +396,4 @@ export function buildFlameBall() {
   const b = new Builder();
   flame(b, 0, 0, 0, 1, [1, 1, 1]);
   return b.data();
-}
-
-function sanctuary(b, level) {
-  const { x, z } = level.spawn;
-  const gold = [1.45, 1.02, .52];
-  const amethyst = level.floor === 2, ember = level.floor === 3;
-  const rug = amethyst ? [.81,.43,1.08] : ember ? [1.04,.38,.35] : [.29,.78,.91];
-  const crystal = amethyst ? [.57,.22,.75] : ember ? [.86,.28,.16] : [.19,.35,.63];
-  const tip = amethyst ? [.93,.57,1] : ember ? [1,.76,.25] : [.39,.84,.98];
-  const band = (r, w, y, col, n, turn) => {
-    for (let i = 0; i < n; i++) {
-      const a = turn + (i + .5) * 2 * Math.PI / n;
-      const c = Math.cos(a), s = Math.sin(a), l = r * Math.tan(Math.PI / n);
-      b.oriented([x+c*r,y,z+s*r],[w*c,0,w*s],[0,.003,0],[-l*s,0,l*c],CLOTH,col);
-    }
-  };
-  b.cylinder(x,z,2.74,2.74,.003,.012,8,CLOTH,rug,{ turn: Math.PI / 8 });
-  band(2.42,.064,.018,gold,8,Math.PI / 8);
-  band(2.24,.018,.021,gold,8,Math.PI / 8);
-  band(1.2,.024,.018,[.67,1.24,1.27],16,0);
-  for (let i=0;i<8;i++) {
-    const a = i*Math.PI/4, c=Math.cos(a), s=Math.sin(a);
-    const l = i%2 ? 1.52 : 1.99;
-    const side = [x+c*.74-s*.24,.026,z+s*.74+c*.24];
-    const other = [x+c*.74+s*.24,.026,z+s*.74-c*.24];
-    b.quad([x,.026,z],side,[x+c*l,.026,z+s*l],other,[0,1,0],[0,0,0,1,1,1,1,0],i%2 ? [.6,1,1.12] : gold,CLOTH);
-    b.cylinder(x+c*2.15,z+s*2.15,.075,.075,.022,.029,4,CLOTH,[.28,.92,.92],{emit:2});
-  }
-  const cluster = (x,z,blue) => {
-    for (let j=0;j<3;j++) {
-      const dx=x+[0,-.28,.24][j], dz=z+[0,.23,.27][j], h=[.54,.3,.23][j];
-      b.cylinder(dx,dz,h*.18,h*.11,0,h*.7,5,STONE,[1.5,1.3,1.26]);
-      b.cylinder(dx,dz,h*.48,h*.18,h*.66,h,7,CLOTH,blue ? [.17,.67,.7] : [.85,.24,.37],{emit:2,capCol:cream});
-    }
-  };
-  const cream = [1,.83,.52];
-  for (let i=0; i<level.kinds.length; i++) {
-    const kind = level.kinds[i];
-    const cx=level.x0+(i%level.cols+.5)*level.cell, cz=level.z0+(Math.floor(i/level.cols)+.5)*level.cell;
-    if (kind === "spawn" || kind === "beacon" || kind === "exit") {
-      for (const sign of [-1,1]) {
-        cluster(cx+sign*2.9,cz-2.96,sign===1);
-        for (let j=0;j<3;j++) {
-          const h=[.76,1.22,.54][j], px=cx+sign*(2.46+j*.36), pz=cz-3.19;
-          b.cylinder(px,pz,.15,.18,0,h*.68,5,CLOTH,crystal,{emit:2});
-          b.cylinder(px,pz,.18,0,h*.68,h,5,CLOTH,tip,{emit:2});
-        }
-      }
-    } else if (i%2 && kind !== "cage") cluster(cx-3.02,cz-3.02,!!(i%3));
-  }
 }

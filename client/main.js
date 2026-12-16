@@ -35,7 +35,7 @@ const BOO_MS = 1100;
 const WARDEN_EYES = [1.6, 0.16, 0.06];
 const TOP_M = 72;
 const BOTTOM_M = 132;
-const HELP = "Walk with WASD, arrows or drag. Follow the gold path on the map (M). Stand near a beacon and press Enter or tap Say a word. Use its letters in a new word. Timed beacons lose a charge if you wait too long. Chain words within 9 seconds and use 6+ letters for extra XP. Tap your wisp (U) for upgrades.\n\nDash with Space. Gold circles turn red and snare you. A ward word stuns nearby Wardens. From outside the cage, solve its letters to rescue everyone. Prisoners can also solve three locks together once per floor while a teammate is free. Walk out quickly!\n\nLeave north once all beacons glow. In Expedition the first escape starts a 12-second countdown to regroup, then everyone descends. Beat the last floor before time runs out. Tab cycles teammates while watching.";
+const HELP = "Walk with WASD, arrows or drag. Follow the gold arrows. Stand near a beacon and press Enter or tap Say a word. Use its letters in a new word. Timed beacons lose a charge if you wait too long. Chain words within 9 seconds and use 6+ letters for extra XP. Tap your level or press U for upgrades.\n\nDash with Space. Gold circles turn red and snare you. A ward word stuns nearby Wardens. From outside the cage, solve its letters to rescue everyone. Prisoners can also solve three locks together once per floor while a teammate is free. Walk out quickly!\n\nLeave north once all beacons glow. In Expedition the first escape starts a 12-second countdown to regroup, then everyone descends. Beat the last floor before time runs out. Tab cycles teammates while watching.";
 
 const flame = buildFlameBall();
 const pt = new Float32Array(3);
@@ -360,7 +360,7 @@ async function main() {
 
   await wb.ready;
   const world = await wb.world(def);
-  const journal = new Journal(wb, world);
+  const journal = new Journal(wb);
   world.input.bind(canvas, { keys: { talk: [], dash: ["Space"] } });
   let avatars = null;
   try {
@@ -884,7 +884,7 @@ async function main() {
       const lead = e === focus;
       if (!lead && (Math.abs(e.x - cam.x) > 16 || Math.abs(e.z - cam.z) > 18)) continue;
       if (lead || !lite || nearbyLights++ < 6) renderer.addLight(e.x, e.z, lead ? "mine" : "other", mode === CAGED ? 0.6 : 1);
-      charms.avatar(e, lead, !avatars, reduced ? 0 : time, playing() && s?.people?.[e.owner]?.shields, e.mine && wb.view?.medals);
+      charms.avatar(e, lead, !avatars, reduced ? 0 : time, playing() && s?.people?.[e.owner]?.shields);
     }
     if (!monsters) for (const e of world.entities) if (e.kind === "warden" && Math.abs(e.x-cam.x)<18 && Math.abs(e.z-cam.z)<18) {
       charms.monster(e, e.fields.mode === ASLEEP || phase === "wait", reduced ? 0 : time);
@@ -1010,6 +1010,25 @@ async function main() {
 
     arrows = 0;
     if (playing() && mine && myMode === FREE && s) {
+      let b1 = -1;
+      let b2 = -1;
+      let d1 = Infinity;
+      let d2 = Infinity;
+      for (let i = 0; i < lv.beacons.length; i++) {
+        if (s.beacons?.[i]?.lit) continue;
+        const d = (lv.beacons[i].x - mine.x) ** 2 + (lv.beacons[i].z - mine.z) ** 2;
+        if (d < d1) {
+          b2 = b1;
+          d2 = d1;
+          b1 = i;
+          d1 = d;
+        } else if (d < d2) {
+          b2 = i;
+          d2 = d;
+        }
+      }
+      if (b1 >= 0) edge(lv.beacons[b1].x, lv.beacons[b1].z, "ghost");
+      if (b2 >= 0) edge(lv.beacons[b2].x, lv.beacons[b2].z, "ghost");
       if (s.gate) edge(lv.exit.x, lv.exit.z, "gate");
       if (caged) edge(lv.cage.door.x, lv.cage.door.z, "blood");
     }
@@ -1018,14 +1037,17 @@ async function main() {
     if (now - hudAt > 100) {
       hudAt = now;
       updateHud(s, phase, mine, myMode, focus);
-      journal.update(lv, s, mine, focus, caged, typing, chased && wardenDist < 10, over);
+      journal.update(lv, s, mine, focus, typing, over);
     }
   };
 
   let watchedSid = "";
+  let descendAt = 0;
   const updateHud = (s, phase, mine, myMode, focus) => {
     const live = phase === "dark" || phase === "escape";
     hud.setLive(live);
+    if (live && s.descendAt && s.descendAt !== descendAt) hud.whisper(`Next floor in ${Math.ceil((s.descendAt - wb.now()) / 1000)}s`);
+    descendAt = live ? s.descendAt || 0 : 0;
     if (live) {
       const left = Math.max(0, s.endsAt - wb.now());
       const secs = Math.ceil(left / 1000);

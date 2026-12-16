@@ -3,13 +3,13 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-mkdirSync(".preview", { recursive: true });
+mkdirSync("preview-build", { recursive: true });
 for (const name of ["nav", "dungeon"]) {
   const src = readFileSync(`src/${name}.ts`, "utf8");
   const { outputText } = ts.transpileModule(src, {
     compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext },
   });
-  writeFileSync(`.preview/${name}.js`, outputText.replace('"@wordbombio/sdk"', '"../preview-sdk.js"'));
+  writeFileSync(`preview-build/${name}.js`, outputText.replace('"@wordbombio/sdk"', '"../preview-sdk.js"'));
 }
 
 const cli = fileURLToPath(new URL("dist/cli.js", import.meta.resolve("@wordbombio/sdk/package.json")));

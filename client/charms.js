@@ -14,19 +14,6 @@ function bead(b, x, y, z, w, h, d, color, n = 8) {
   for (let j = start + 2; j < b.v.length; j += STRIDE) b.v[j] = z + (b.v[j] - z) * d / w;
 }
 
-function spirit() {
-  const b = new Builder();
-  bead(b, 0, 0, 0, .26, .27, .23, mint);
-  for (const k of sides) {
-    bead(b, k * .09, .13, .17, .032, .061, .047, ink, 5);
-    bead(b, k * .151, .075, .164, .045, .024, .028, rose, 5);
-    bead(b, .26 * k, -.02, .02, .076, .065, .1, cream, 5);
-    b.oriented([.085 * k,.288,0],[.11*k,.057,0],[-.02*k,.035,0],[0,0,.066],CLOTH,[.57,.96,.27]);
-  }
-  bead(b, 0, .078, .227, .025, .018, .018, ink, 4);
-  return b.data();
-}
-
 function cloak(monster) {
   const b = new Builder();
   const hood = monster ? [.33,.17,.44] : [.16,.68,.67];
@@ -45,7 +32,11 @@ function cloak(monster) {
   return b.data();
 }
 
-const friend = spirit(), explorer = cloak(false), warden = cloak(true);
+const explorer = cloak(false), warden = cloak(true);
+const orb = new Builder();
+bead(orb, 0, 0, 0, 1, 1, 1, [1, 1, 1], 6);
+const mote = orb.data();
+const glow = [1, .87, .6];
 const gem = new Builder();
 gem.cylinder(0,0,0,.24,-.45,0,5,CLOTH,[.45,.68,.89]);
 gem.cylinder(0,0,.24,0,0,.38,5,CLOTH,[.8,1,1]);
@@ -126,24 +117,23 @@ export class Charms {
     }
   }
 
-  avatar(e, lead, fallback, time, shield, medals) {
+  avatar(e, lead, fallback, time, shield) {
     const r = this.renderer;
-    const bob = Math.sin(time*3 + e.id)*.06;
     if (fallback) {
+      const bob = Math.sin(time*3 + e.id)*.06;
       const move = Math.min(1,e.speed/4);
       r.fxMesh(explorer,e.x,Math.abs(Math.sin(time*10))*.09*move,e.z,1,1+bob*.38,1,1,1,1,3,-e.yaw);
     }
-    if (lead) {
-      circle(r,e.x,e.z,.66,.046,shield ? gold : mint,20,true);
-      if (medals) {
-        for (let j=0; j<4; j++) {
-          if (!(medals & (1<<j))) continue;
-          const a = time*1.6 + j*Math.PI/2;
-          r.fxMesh(shard,e.x+.74+Math.cos(a)*.35,1.23+bob+Math.sin(a)*.09,e.z+.11+Math.sin(a)*.35,.14,.15,.14,1,.83,.32,3,time);
-        }
-      }
-      r.fxMesh(friend,e.x+.74+.055*Math.sin(time*1.7),1.19+bob,e.z+.11,.85,.85,.85,1,1,1,3,.16*Math.sin(time*2));
-    } else r.fxMesh(shard,e.x+.4,1.31+bob,e.z,.34,.36,.34,...mint,3,time);
+    if (!lead) return;
+    circle(r,e.x,e.z,.66,.046,shield ? gold : mint,20,true);
+    for (let i = 0; i < 8; i++) {
+      const a = time*(.3 + i*.035) + i*.785;
+      const d = .62 + .26*Math.sin(time*.5 + i*2.3);
+      const y = .35 + (i%4)*.36 + .16*Math.sin(time*.9 + i*1.9);
+      const k = .6 + .4*Math.pow(Math.sin(time*.8 + i*1.3)*.5 + .5, 2);
+      const size = .045 + .025*k;
+      r.fxMesh(mote,e.x + Math.cos(a)*d,y,e.z + Math.sin(a)*d,size,size,size,glow[0]*k,glow[1]*k,glow[2]*k,1);
+    }
   }
 
   monster(e, asleep, time) {

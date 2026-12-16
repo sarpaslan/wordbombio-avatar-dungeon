@@ -1,6 +1,6 @@
 # Avatar Dungeon
 
-A co-op Word Bomb dungeon crawler for 1–32 players. Explore a seeded maze as your room avatar, speak words to power beacons and get through the north gate before the Warden catches everyone. The mint wisp beside you tracks your upgrades.
+A co-op Word Bomb dungeon crawler for 1–32 players. Explore a seeded maze as your room avatar, speak words to power beacons and get through the north gate before the Warden catches everyone.
 
 ## Choose a journey
 
@@ -16,18 +16,18 @@ On the first two floors, the first escape starts a 12-second regroup countdown. 
 
 ## How to play
 
-1. **Find a beacon.** Follow the gold route on the map and the chevrons at doorways. Expand the map with M or a tap. Tap a cyan diamond or an occupied cage to route there. Tap again to clear it. The yellow marker follows your camera, white marks teammates and red marks nearby awake Wardens.
+1. **Find a beacon.** Follow the gold arrows at the screen edge and the chevrons at doorways.
 2. **Use its letters.** Stand within 2.4 m. For TR, try TRAP, STRONG or ASTRAY. Words must pass Word Bomb's dictionary and cannot be reused during the run. An hourglass marks a timed beacon. Keep answering within 14, 12 or 10 seconds per charge as you descend. Missing the deadline costs one charge. Restoring a lost charge earns no extra XP or points. Calm removes these timers.
 3. **Stay moving.** Wardens investigate noise and see farther in lit areas. Break line of sight or type a word containing the Ward letters to stun nearby Wardens for 4 seconds. A missed ward still makes noise and spends the cooldown. Every lit beacon increases patrol and chase speed. The gate opening adds another burst.
 4. **Watch the floor.** A gold ring warns for 1.6 seconds before turning red for 1.4 seconds. Step around it or dash through. Getting snared slows you for 1.8 seconds and alerts a Warden. Torches also go out periodically.
 5. **Rescue friends.** Solve the cage letters at the outside of its door. Prisoners can instead solve three changing prompts together while another player is free, once per floor. Get out within 4.5 seconds or the cage locks again.
 6. **Escape north** when all beacons glow. Players who escape the final floor rank first, then by score. Tab or the eye button cycles teammates while watching.
 
-## Wisp progression
+## Progression
 
 A new beacon charge gives 2 XP, plus 1 for six or more letters and 1 for continuing a chain within nine seconds. Every lit beacon gives each seated player 1 XP. A rescue gives 3 XP and a successful ward gives 2 XP.
 
-Each level at 4, 10, 18, 28, 40 and 54 XP grants one upgrade. Tap your wisp or press U to spend it. Each upgrade has two ranks.
+Each level at 4, 10, 18, 28, 40 and 54 XP grants one upgrade. Tap your level or press U to spend it. Each upgrade has two ranks.
 
 | Upgrade | Effect per rank |
 |---|---|
@@ -35,7 +35,7 @@ Each level at 4, 10, 18, 28, 40 and 54 XP grants one upgrade. Tap your wisp or p
 | Frost | Ward reaches 1 m farther and its 20-second cooldown drops by 4 seconds. |
 | Shell | Block one catch per floor. A block briefly stuns the Warden and protects you against other Wardens. |
 
-XP, upgrades and score carry between floors and reset on a new match. Your private room view keeps your best score, escape count and four stars across rematches until you leave. Earn stars by chaining three words, rescuing a teammate, escaping without a catch and escaping the last floor of Expedition. Each earned star orbits your wisp.
+XP, upgrades and score carry between floors and reset on a new match. Your private room view keeps your best score, escape count and four stars across rematches until you leave. Earn stars by chaining three words, rescuing a teammate, escaping without a catch and escaping the last floor of Expedition.
 
 Score a new charge for 10 plus word length, plus 4 per chain step up to 16 extra. Lighting a beacon adds 20, or 35 for a timed beacon. Earn 30 per rescued prisoner, 15 per successful ward and 60 per floor escaped. A Warden capture costs 15.
 
@@ -46,8 +46,7 @@ Score a new charge for 10 plus word length, plus 4 per chain step up to 16 extra
 | Walk | WASD or arrows | Drag in the dungeon |
 | Dash | Space | Double chevron |
 | Speak | Enter to open and submit, Escape to close | Say a word, then Say |
-| Map | M | Tap the map |
-| Upgrades | U, then 1–3 | Tap the wisp and an upgrade |
+| Upgrades | U, then 1–3 | Tap your level and an upgrade |
 
 ## Host options
 
@@ -93,7 +92,7 @@ Tests cover three-floor runs, regroup and timeout, upgrades, echo snares, rematc
 
 ## How it's built
 
-- **Progression** lives on the host. The client shares thresholds, trap positions and pulse timing via `client/progression.js`. The route graph comes from the same generator that creates walls and doorways. `client/journal.js` draws the map and handles upgrades. `client/charms.js` batches the companion and effects into the existing draw pass.
+- **Progression** lives on the host. The client shares thresholds, trap positions and pulse timing via `client/progression.js`. The route graph comes from the same generator that creates walls and doorways. `client/journal.js` plans the doorway route and handles upgrades. `client/charms.js` batches the light motes and effects into the existing draw pass.
 - **Low-end rendering** limits the canvas to about 650k pixels on modest devices or after sustained slow frames. This setting skips drifting embers and limits other explorers' dynamic lights to six. Full quality caps at about 1.85M pixels. Both paths keep danger signals, the route and shadow-casting lights.
 - **Audio contributions** must use real recordings or sampled instruments rendered through REAPER. Document the source, license and mix in `client/sounds/SOURCES.json`. The new interactions reuse the existing REAPER renders.
 

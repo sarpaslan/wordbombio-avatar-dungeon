@@ -1,4 +1,4 @@
-import { dungeon, options } from "./.preview/dungeon.js";
+import { dungeon, options } from "./preview-build/dungeon.js";
 
 export default (world, wb) => {
   const listeners = new Map();
@@ -56,6 +56,7 @@ export default (world, wb) => {
   const start = document.createElement("button");
   start.id = "start";
   start.textContent = "Start expedition";
+  start.style.cssText = "position:fixed;left:50%;bottom:calc(var(--base) + 64px);transform:translateX(-50%);height:48px;padding:0 34px;border:0;border-radius:5px;background:#f3e6cf;color:#1b1410;font:inherit;font-size:18px;font-weight:900;white-space:nowrap;box-shadow:0 4px 0 #8f7656,0 8px 18px rgba(0,0,0,.6);cursor:pointer";
   start.onclick = () => {
     start.hidden = true;
     start.blur();
