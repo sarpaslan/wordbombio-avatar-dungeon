@@ -51,7 +51,7 @@ export function wardensFor(players) {
 
 const r2 = (v) => Math.round(v * 100) / 100;
 
-export function makeLevel({ seed, players, id = 0 }) {
+export function makeLevel({ seed, players, id = 0, floor = 1 }) {
   const rand = random(seed);
   const pick = (list) => list[Math.floor(rand() * list.length)];
   const { cols, rows } = gridFor(players);
@@ -311,6 +311,7 @@ export function makeLevel({ seed, players, id = 0 }) {
 
   return {
     v: id,
+    floor,
     seed,
     players,
     cols,
@@ -330,6 +331,13 @@ export function makeLevel({ seed, players, id = 0 }) {
     torches,
     props,
     kinds,
+    routes: kinds.map((_, i) => {
+      const pos = [i % cols, Math.floor(i / cols)];
+      return neighbors(...pos).filter((n) => {
+        const type = getEdge(edge(pos, n));
+        return type === DOORWAY || type === OPEN;
+      }).map(([c, r]) => at(c, r));
+    }),
     spawn: { x: r2(cx(spawn[0])), z: r2(cz(spawn[1])) },
     lairs: lairCells.map(([c, r]) => ({ x: r2(cx(c)), z: r2(cz(r)) })),
     cage: { x: r2(cx(cage[0])), z: r2(cz(cage[1])), c: cage[0], r: cage[1], door: { x: cageDoor.x, z: cageDoor.z, ox: doorOut[0], oz: doorOut[1] } },
@@ -390,7 +398,7 @@ export function levelOf(data) {
   if (level) return level;
   for (let i = 0; i < recent.length; i++) {
     const l = recent[i];
-    if (l.seed === data.seed && l.players === data.players && l.v === data.id) {
+    if (l.seed === data.seed && l.players === data.players && l.v === data.id && l.floor === (data.floor ?? 1)) {
       level = l;
       break;
     }

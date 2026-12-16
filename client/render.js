@@ -25,7 +25,7 @@ void main() {
     vec2 d = aPivot - uCut.xy;
     if (d.y > -0.3 && d.y < 3.4 && abs(d.x) < 2.7) wp.y = aMat.z > 1.5 || uOpen > 0.5 ? wp.y - 6.0 : min(wp.y, aMat.z - 0.58);
   }
-  if (aMat.y > 0.5 && aUv.y > 0.6) {
+  if (aMat.y > 0.5 && aMat.y < 1.5 && aUv.y > 0.6) {
     wp.x += sin(uTime * 11.0 + wp.z * 7.0) * 0.035;
     wp.z += cos(uTime * 9.0 + wp.x * 7.0) * 0.035;
     wp.y += sin(uTime * 15.0 + wp.x * 3.0) * 0.04;
@@ -51,7 +51,7 @@ in float vShade;
 out vec4 outColor;
 void main() {
   vec3 t = texture(uTex, vec3(vUv, vLayer)).rgb;
-  vec3 c = vEmit > 0.5 ? vColor : t * vColor * vShade;
+  vec3 c = vEmit > 2.5 ? vColor * (vShade + 0.04) : vEmit > 0.5 ? vColor : t * vColor * vShade;
   outColor = vec4(c, vEmit > 0.5 ? 0.0 : 1.0);
 }`;
 
@@ -109,15 +109,14 @@ uniform float uDanger;
 uniform float uFlash;
 uniform float uAmbient;
 uniform float uFade;
+uniform vec3 uMoon;
 in vec2 vUv;
 out vec4 outColor;
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
-}
+
 void main() {
   vec4 c = texture(uColor, vUv);
   float d = texture(uDepth, vUv).r;
-  vec3 col = vec3(0.0);
+  vec3 col = vec3(.046,.036,.102);
   if (d < 1.0) {
     vec4 p = uInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
     p /= p.w;
@@ -130,18 +129,17 @@ void main() {
     }
     L *= 1.0 - 0.2 * clamp(p.y / 2.4, 0.0, 1.0);
     float emit = 1.0 - c.a;
-    vec3 lit = c.rgb * (vec3(uAmbient * 0.8, uAmbient * 0.85, uAmbient * 1.25) + L * 1.35);
-    col = mix(lit, c.rgb * 1.3, emit);
+    vec3 lit = c.rgb * (uAmbient * uMoon + L * 1.46);
+    col = mix(lit + uMoon * .032, c.rgb * 1.14, emit);
   }
   col = col / (1.0 + col * 0.3) * 1.2;
   vec2 q = vUv - 0.5;
-  float vig = clamp(1.0 - dot(q, q) * (1.1 + uDanger * 1.4), 0.0, 1.0);
+  float vig = clamp(1.0 - dot(q, q) * (.85 + uDanger * 1.4), 0.0, 1.0);
   col *= vig;
   float beat = pow(0.5 + 0.5 * sin(uTime * 7.5), 6.0);
   float edge = smoothstep(0.12, 0.5, length(q));
   col = mix(col, col * vec3(1.25, 0.55, 0.5) + vec3(0.22, 0.0, 0.01) * edge * (0.5 + 0.5 * beat), uDanger * edge);
   col += uFlash * vec3(0.7, 0.85, 1.0);
-  col += (hash(vUv * 917.0 + fract(uTime) * 61.0) - 0.5) * 0.03;
   outColor = vec4(col * uFade, 1.0);
 }`;
 
@@ -323,11 +321,11 @@ const LIGHT_CACHE = 12;
 const DYN_MAX = 36 * 520 * 3 * LIGHT_STRIDE;
 
 export const LIGHTS = {
-  torch: { r: 7.5, color: [1.0, 0.52, 0.2], k: 1.05 },
+  torch: { r: 7.5, color: [1.0, 0.54, 0.24], k: 1.05 },
   beacon: { r: 9.5, color: [0.3, 0.82, 1.0], k: 1.0 },
   cage: { r: 5.8, color: [0.4, 0.85, 0.45], k: 0.42 },
   moon: { r: 12, color: [0.45, 0.62, 1.0], k: 0.85 },
-  mine: { r: 4.8, color: [1.0, 0.78, 0.5], k: 0.62 },
+  mine: { r: 5.4, color: [1.0, 0.86, 0.72], k: 0.9 },
   other: { r: 3.7, color: [1.0, 0.78, 0.5], k: 0.45 },
   warden: { r: 3.4, color: [0.9, 0.08, 0.04], k: 0.6 },
   eyes: { r: 1.7, color: [1.0, 0.24, 0.08], k: 0.8 },
@@ -437,7 +435,10 @@ export class Renderer {
       at = this.shadows.cast(t.x + t.nx * 0.6, t.z + t.nz * 0.6, L.torch.r, out, at, L.torch.color[0] * L.torch.k, L.torch.color[1] * L.torch.k, L.torch.color[2] * L.torch.k, 1, (i * 1.37) % 7.9);
     });
     level.beacons.forEach((b, i) => {
-      if (!lit[i]) return;
+      if (!lit[i]) {
+        at = this.shadows.cast(b.x, b.z, 4.5, out, at, .19, .42, .8, 2, i);
+        return;
+      }
       at = this.shadows.cast(b.x, b.z, L.beacon.r, out, at, L.beacon.color[0], L.beacon.color[1], L.beacon.color[2], 2, (i * 2.1) % 7.9);
     });
     const c = level.cage;
@@ -459,6 +460,7 @@ export class Renderer {
 
   addLight(x, z, kind, scale = 1) {
     if (!this.shadows) return;
+    if (this.dynAt + LIGHT_ONE > this.dynData.length) return;
     const L = LIGHTS[kind];
     const k = L.k * scale;
     if (k <= 0.001) return;
@@ -694,6 +696,7 @@ export class Renderer {
     gl.uniform1f(p.u.uFlash, f.flash);
     gl.uniform1f(p.u.uAmbient, f.ambient);
     gl.uniform1f(p.u.uFade, f.fade);
+    gl.uniform3fv(p.u.uMoon, f.moon);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

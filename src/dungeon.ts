@@ -2,9 +2,19 @@ import { WordBombError, solves, type HostedGame, type HostedPlayer, type Syllabl
 import type { Ent } from "@wordbombio/sdk/world";
 import { ASLEEP, CAGED, CHASE, ESCAPED, FEAST, FREE, HUNT, PATROL, STUNNED } from "../client/world.js";
 import { BEACON_REACH, CAGE_DOOR, CAGE_REACH, GATE, RADIUS, WARD_REACH, WARDEN_R, beaconsFor, levelOf, type Level, type LevelKey } from "../client/level.js";
+import { LOCK_WORDS, TRAP_RADIUS, pulse, trapsFor, unspent, type Site } from "../client/progression.js";
 import { Nav } from "./nav.js";
 
 export const options = {
+  journey: {
+    type: "choice",
+    label: "Journey",
+    choices: [
+      { value: "sprint", label: "Sprint (1 floor)" },
+      { value: "expedition", label: "Expedition (3 floors)" },
+    ],
+    default: "sprint",
+  },
   minutes: { type: "number", label: "Match length (minutes)", min: 3, max: 10, default: 6 },
   warden: {
     type: "choice",
@@ -36,6 +46,10 @@ export interface Beacon {
   need: number;
   have: number;
   lit: boolean;
+  volatile: boolean;
+  fadesAt: number;
+  echo: { x: number; z: number; at: number } | null;
+  best: number;
   p: Prompts;
 }
 
@@ -44,23 +58,39 @@ export interface Person {
   score: number;
   caught: number;
   words: number;
+  xp: number;
+  fleet: number;
+  frost: number;
+  shell: number;
+  shields: number;
+  chain: number;
+  chainUntil: number;
+  slowedUntil: number;
+  safeUntil: number;
 }
 
 export interface State {
   phase: "wait" | "dark" | "escape";
   level: number;
+  floor: number;
+  floors: number;
+  descendAt: number;
+  nextDark: number;
   endsAt: number;
   wakeAt: number;
   darkUntil: number;
   gate: boolean;
   beacons: Beacon[];
-  cage: { p: Prompts; openUntil: number };
+  cage: { p: Prompts; openUntil: number; locks: number };
   ward: { p: Prompts };
   people: Record<string, Person>;
 }
 
 export interface View {
   wardAt: number;
+  best?: number;
+  wins?: number;
+  medals?: number;
 }
 
 export type Game = HostedGame<State, View, typeof options, LevelKey>;
@@ -106,12 +136,16 @@ const blank = (): Brain => ({ chase: "", seen: null, noise: null, goal: null, st
 const fresh = (): State => ({
   phase: "wait",
   level: 0,
+  floor: 1,
+  floors: 1,
+  descendAt: 0,
+  nextDark: 0,
   endsAt: 0,
   wakeAt: 0,
   darkUntil: 0,
   gate: false,
   beacons: [],
-  cage: { p: {}, openUntil: 0 },
+  cage: { p: {}, openUntil: 0, locks: LOCK_WORDS },
   ward: { p: {} },
   people: {},
 });
@@ -180,7 +214,7 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
     let nav: Nav;
     let made = 0;
     const brains = new Map<number, Brain>();
-    let nextDark = 0;
+    let traps: Site[] = [];
 
     const seated = () => [...game.players.values()].filter((p) => !p.spectating);
     const explorer = (sid: string): Ent | undefined => world.all("explorer").find((e) => e.owner === sid);
@@ -207,7 +241,10 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       for (const d of world.all("door")) if (!d.open) mask |= 1 << Number(d.n);
       return mask;
     };
-    const person = (sid: string): Person => (state().people[sid] ??= { s: FREE, score: 0, caught: 0, words: 0 });
+    const person = (sid: string): Person => (state().people[sid] ??= {
+      s: FREE, score: 0, caught: 0, words: 0, xp: 0, fleet: 0, frost: 0, shell: 0,
+      shields: 0, chain: 0, chainUntil: 0, slowedUntil: 0, safeUntil: 0,
+    });
     const clearOf = (x: number, z: number, r: number) => clearAt(level, x, z, r);
     const freeSpawn = (taken: Spot[]) => spawnFor(level, taken);
     const cageSlot = (n: number) => cageSpot(level, n);
@@ -220,9 +257,9 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
     const lastSpot = new Map<string, { x: number; z: number }>();
     let emptySince = 0;
 
-    const build = (players: number) => {
+    const build = (players: number, floor = 1) => {
       made++;
-      world.data = { seed: seed(), players: Math.max(1, players), id: game.match * 100 + (made % 100) };
+      world.data = { seed: seed(), floor, players: Math.max(1, players), id: game.match * 100 + (made % 100) };
       const next = levelOf(world.data);
       if (!next) throw new Error("no dungeon");
       level = next;
@@ -237,7 +274,7 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       for (const e of world.all("explorer")) {
         const p = freeSpawn(taken);
         taken.push(p);
-        world.set(e, { ...p, mode: FREE, talk: 0 });
+        world.set(e, { ...p, mode: FREE, talk: 0, slow: 0, dash: 0, vx: 0, vz: 0 });
       }
       lastSpot.clear();
       state().level = level.v;
@@ -247,6 +284,7 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       const data = levelOf(world.data);
       if (!data) return false;
       level = data;
+      traps = trapsFor(level, state().floor);
       nav = new Nav(level);
       return true;
     };
@@ -281,9 +319,9 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
         drop(player.sid);
         return;
       }
-      person(player.sid);
+      const p = person(player.sid);
       if (explorer(player.sid)) return;
-      world.spawn("explorer", { owner: player.sid, ...comeback(player.sid), shut: closed() });
+      world.spawn("explorer", { owner: player.sid, ...comeback(player.sid), shut: closed(), fleet: p.fleet, slow: p.slowedUntil > game.now() ? 1 : 0 });
       if (game.started) fill();
     };
 
@@ -347,7 +385,7 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
         });
       const scores: Record<string, number> = {};
       for (const sid of ranked) scores[sid] = s.people[sid].score;
-      const escaped = ranked.some((sid) => s.people[sid].s === ESCAPED);
+      const escaped = s.floor === s.floors && ranked.some((sid) => s.people[sid].s === ESCAPED);
       const ending = !ranked.length ? game.abort() : escaped ? game.end({ ranking: ranked, scores }) : game.end({ ranking: ranked, outcome: "loss", scores });
       ending.catch((e) => {
         if (!signal.aborted && e instanceof WordBombError && PASSING.has(e.code)) game.after(3_000, finish);
@@ -364,6 +402,7 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       const p = person(sid);
       p.s = CAGED;
       p.caught++;
+      p.chainUntil = 0;
       p.score += POINTS.caught;
       const n = world.all("explorer").filter((x) => x.mode === CAGED).length;
       world.set(e, { ...cageSlot(n), mode: CAGED, talk: 0 });
@@ -376,7 +415,7 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       const d = Math.sqrt(dx * dx + dz * dz);
       if (d > 11) return false;
       if (!nav.seesThrough(w.x, w.z, e.x, e.z)) return false;
-      if (d < 4.5) return true;
+      if (d < 4.5 + (state().floor - 1) * 0.55) return true;
       if (state().gate && d < 9) return true;
       if (e.talk && d < 7.5) return true;
       if (d >= 10) return false;
@@ -478,7 +517,8 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
         world.set(w, { mode, tx: w.x, tz: w.z, spd: 0 });
         return;
       }
-      const pace = PACE[game.options.warden] * (s.gate ? 1.08 : 1) * (dark ? 1.06 : 1);
+      const alarm = s.beacons.filter((b) => b.lit).length / s.beacons.length;
+      const pace = PACE[game.options.warden] * (1 + alarm * 0.1 + (s.floor - 1) * 0.045 + (s.gate ? 0.04 : 0)) * (dark ? 1.06 : 1);
       world.set(w, { mode, tx: step.x, tz: step.z, spd: SPEEDS[mode] * pace });
       if (mode !== CHASE) return;
       const gap = Math.hypot(goal.x - w.x, goal.z - w.z);
@@ -495,6 +535,16 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
         const dx = e.x - w.x;
         const dz = e.z - w.z;
         if (dx * dx + dz * dz > CATCH * CATCH) continue;
+        const p = person(e.owner);
+        if (p.safeUntil > now || inCell(e.x, e.z)) continue;
+        if (p.shields > 0) {
+          p.shields--;
+          p.safeUntil = now + 2400;
+          Object.assign(brain, { stunUntil: now + 2100, chase: "", seen: null, goal: null });
+          world.set(w, { mode: STUNNED, tx: w.x, tz: w.z, spd: 0 });
+          game.emit("block", { sid: e.owner, x: e.x, z: e.z });
+          break;
+        }
         cageOne(e.owner, e);
         Object.assign(brain, { feastUntil: now + FEAST_MS, avoidCageUntil: now + 12_000, chase: "", seen: null, noise: null, goal: null });
         world.set(w, { mode: FEAST, tx: w.x, tz: w.z, spd: 0 });
@@ -525,6 +575,8 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
         const p = person(e.owner);
         if (p.s === FREE) {
           p.s = CAGED;
+          p.caught++;
+          p.chainUntil = 0;
           game.emit("caught", { sid: e.owner, self: true });
         }
         setMode(e, CAGED);
@@ -539,10 +591,98 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       setDoor(CAGE_DOOR, 0);
     };
 
+    const medal = (sid: string, bit: number) => {
+      const view = game.view(sid);
+      view.medals = (view.medals ?? 0) | bit;
+    };
+
+    const enterFloor = (floor: number, endsAt: number) => {
+      const players = seated().length;
+      const previous = state().people;
+      build(players, floor);
+      const { need } = beaconsFor(players);
+      const now = game.now();
+      game.state = {
+        ...fresh(),
+        people: floor === 1 ? {} : previous,
+        phase: "dark",
+        level: level.v,
+        floor,
+        floors: game.options.journey === "expedition" ? 3 : 1,
+        endsAt,
+        wakeAt: now + WAKE_MS - (floor - 1) * 2000,
+        nextDark: now + 60_000 + rand() * 30_000 - (floor - 1) * 9000,
+        beacons: level.beacons.map((_, i) => ({
+          need: need + (floor === 3 ? 1 : 0), have: 0, best: 0, lit: false, p: {},
+          volatile: game.options.warden !== "calm" && (i + level.seed) % level.beacons.length < floor,
+          fadesAt: 0, echo: null,
+        })),
+      };
+      traps = trapsFor(level, floor);
+      for (const p of Object.values(state().people)) {
+        Object.assign(p, { s: FREE, chainUntil: 0, safeUntil: 0, slowedUntil: 0, shields: p.shell });
+      }
+      for (const p of seated()) {
+        const stats = person(p.sid);
+        const e = explorer(p.sid);
+        if (e) world.set(e, { fleet: stats.fleet });
+        game.view(p.sid).wardAt = 0;
+      }
+      fill();
+      game.emit("begin", { level: level.v, floor });
+    };
+
+    const scheduleWake = () => {
+      const delay = state().wakeAt - game.now();
+      const levelId = state().level;
+      if (delay > 0) game.after(delay, () => {
+        if (!ending && state().level === levelId) game.emit("wake", { n: wardens().length });
+      });
+    };
+
+    game.on("input", ({ player, name, data }) => {
+      const e = explorer(player.sid);
+      if (name !== "upgrade" || ending || !game.started || !e) return;
+      if (data !== "fleet" && data !== "frost" && data !== "shell") return;
+      const p = person(player.sid);
+      if (p.s !== FREE || unspent(p) < 1 || p[data] >= 2) return;
+      p[data]++;
+      if (data === "shell") p.shields++;
+      if (data === "fleet") world.set(e, { fleet: p.fleet });
+      game.emit("upgrade", { sid: player.sid, perk: data }, { to: player.sid });
+    });
+
+    const hazards = (s: State, now: number) => {
+      for (const b of s.beacons) {
+        if (b.echo && now >= b.echo.at + 1000) b.echo = null;
+        if (!b.lit && b.fadesAt && now >= b.fadesAt) {
+          b.have--;
+          b.fadesAt = 0;
+          game.emit("faded", { i: s.beacons.indexOf(b) });
+        }
+      }
+      for (const e of world.all("explorer")) {
+        const p = e.owner && s.people[e.owner];
+        if (!p) continue;
+        if (e.slow && now >= p.slowedUntil) world.set(e, { slow: 0 });
+        if (p.s !== FREE || now < p.slowedUntil || Math.hypot(Number(e.vx), Number(e.vz)) > 7) continue;
+        const onTrap = traps.some((site) =>
+          (site.x - e.x) ** 2 + (site.z - e.z) ** 2 <= TRAP_RADIUS ** 2 && pulse(now - s.wakeAt, site, s.floor) === 2);
+        const onEcho = s.beacons.some(({ echo }) => echo && now >= echo.at &&
+          (echo.x - e.x) ** 2 + (echo.z - e.z) ** 2 <= TRAP_RADIUS ** 2);
+        if (!onTrap && !onEcho) continue;
+        p.slowedUntil = now + 1800;
+        world.set(e, { slow: 1 });
+        noise(e.x, e.z);
+        game.emit("snare", { sid: e.owner, x: e.x, z: e.z });
+      }
+    };
+
     const tick = () => {
       const s = state();
       if (s.phase === "wait" || ending) return;
       const now = game.now();
+      hazards(s, now);
       const cageDoor = door(CAGE_DOOR);
       if (cageDoor?.open) {
         for (const e of world.all("explorer")) {
@@ -562,8 +702,8 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
         }
         setMode(e, p.s);
       }
-      if (s.phase === "dark" && !s.gate && now >= nextDark) {
-        nextDark = now + 70_000 + rand() * 40_000;
+      if (s.phase === "dark" && !s.gate && now >= s.nextDark) {
+        s.nextDark = now + 70_000 + rand() * 40_000;
         if (now > s.wakeAt + 20_000) {
           s.darkUntil = now + DARK_MS;
           game.emit("dark", { until: s.darkUntil });
@@ -576,9 +716,29 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       if (people.length) emptySince = 0;
       else if (!emptySince) emptySince = now;
       const empty = !people.length && now - emptySince >= EMPTY_MS;
+      if (s.floor < s.floors) {
+        const someoneOut = people.some((p) => s.people[p.sid].s === ESCAPED);
+        if (!someoneOut) s.descendAt = 0;
+        else if (!s.descendAt) s.descendAt = now + 12_000;
+      }
+      if (s.descendAt && (now >= s.descendAt || (!free.length && !leaving)) && now < s.endsAt) {
+        enterFloor(s.floor + 1, s.endsAt);
+        scheduleWake();
+        return;
+      }
       if ((people.length > 0 && free.length === 0 && !leaving) || empty || now >= s.endsAt) {
         ending = true;
-        const out = people.filter((p) => s.people[p.sid].s === ESCAPED).length;
+        const out = s.floor === s.floors ? people.filter((p) => s.people[p.sid].s === ESCAPED).length : 0;
+        for (const { sid } of people) {
+          const p = s.people[sid];
+          const view = game.view(sid);
+          view.best = Math.max(view.best ?? 0, p.score);
+          if (s.floor === s.floors && p.s === ESCAPED) {
+            view.wins = (view.wins ?? 0) + 1;
+            if (!p.caught) medal(sid, 4);
+            if (s.floors === 3) medal(sid, 8);
+          }
+        }
         game.emit("over", { why: now >= s.endsAt ? "time" : empty ? "empty" : out ? "out" : "caught", out, of: people.length });
         for (const w of wardens()) world.set(w, out ? { tx: w.x, tz: w.z, spd: 0 } : { mode: FEAST, tx: w.x, tz: w.z, spd: 0 });
         game.after(END_MS, finish);
@@ -589,26 +749,9 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       const s = state();
       ending = false;
       emptySince = 0;
-      if (!s.endsAt) {
-        const players = seated().length;
-        build(players);
-        const { need } = beaconsFor(players);
-        const now = game.now();
-        game.state = {
-          ...fresh(),
-          phase: "dark",
-          level: level.v,
-          endsAt: now + game.options.minutes * 60_000,
-          wakeAt: now + WAKE_MS,
-          beacons: level.beacons.map(() => ({ need, have: 0, lit: false, p: {} })),
-        };
-        for (const p of seated()) person(p.sid);
-        for (const sid of game.players.keys()) game.view(sid).wardAt = 0;
-        nextDark = now + 60_000 + rand() * 30_000;
-        game.emit("begin", { level: level.v });
-      }
+      if (!s.endsAt) enterFloor(1, game.now() + game.options.minutes * 60_000);
       brains.clear();
-      game.after(Math.max(0, state().wakeAt - game.now()), () => game.emit("wake", { n: wardens().length }));
+      scheduleWake();
       game.every(BRAIN_MS, tick);
       fill();
       void ready().then(() => {
@@ -624,7 +767,7 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       ending = false;
       for (const w of wardens()) world.set(w, { mode: ASLEEP, tx: w.x, tz: w.z, spd: 0 });
       lobbyDoors();
-      for (const e of world.all("explorer")) world.set(e, { mode: FREE });
+      for (const e of world.all("explorer")) world.set(e, { mode: FREE, slow: 0, fleet: 0, dash: 0 });
       for (const p of Object.values(s.people)) p.s = FREE;
     });
 
@@ -635,11 +778,26 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       const e = explorer(player.sid);
       const p = s.people[player.sid];
       if (!e || !p) return nope("watching");
-      if (p.s !== FREE) return nope(p.s === CAGED ? "caged" : "escaped");
+      if (p.s === ESCAPED) return nope("escaped");
       if (!valid) return nope("invalid");
       if (game.used.has(word)) return nope("used");
       const now = game.now();
       const language = player.language;
+      if (now >= s.endsAt) return nope("wait");
+      if (p.s === CAGED) {
+        if (!s.cage.locks || s.cage.openUntil > now || !world.all("explorer").some((a) => a.owner && s.people[a.owner]?.s === FREE)) return nope("caged");
+        if (!fits(word, promptFor(s.cage.p, language))) return nope("fit");
+        game.used.add(word);
+        s.cage.locks--;
+        s.cage.p[language] = roll(true, language, showing(language));
+        if (!s.cage.locks) {
+          s.cage.openUntil = now + CAGE_OPEN_MS;
+          setDoor(CAGE_DOOR, 1);
+          noise(level.cage.door.x, level.cage.door.z);
+          game.emit("freed", { sid: player.sid, self: true });
+        } else game.emit("unlock", { sid: player.sid });
+        return;
+      }
       let did = false;
 
       for (let i = 0; i < level.beacons.length; i++) {
@@ -651,20 +809,35 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
         did = true;
         beacon.have++;
         p.words++;
-        p.score += POINTS.word + word.length * POINTS.letter;
+        p.chain = now < p.chainUntil ? Math.min(5, p.chain + 1) : 1;
+        p.chainUntil = now + 9000;
+        if (beacon.have > beacon.best) {
+          beacon.best = beacon.have;
+          p.xp += 2 + Number(word.length >= 6) + Number(p.chain > 1);
+          p.score += 4 * (p.chain - 1);
+          if (p.chain >= 3) medal(player.sid, 1);
+          p.score += POINTS.word + word.length * POINTS.letter;
+        }
+        beacon.fadesAt = beacon.volatile && beacon.have < beacon.need ? now + 14_000 - (s.floor - 1) * 2000 : 0;
         noise(b.x, b.z);
         if (beacon.have >= beacon.need) {
           beacon.lit = true;
+          beacon.echo = null;
           beacon.p = {};
-          p.score += POINTS.light;
+          p.score += POINTS.light + (beacon.volatile ? 15 : 0);
+          for (const member of seated()) person(member.sid).xp++;
           game.emit("lit", { i, sid: player.sid });
           if (s.beacons.every((x) => x.lit)) {
             s.gate = true;
             s.phase = "escape";
             setDoor(GATE, 1);
             game.emit("gate", {});
+          } else if (s.floor === 3) {
+            s.darkUntil = Math.max(s.darkUntil, now + 5000);
+            game.emit("dark", { until: s.darkUntil });
           }
         } else {
+          if (s.floor >= 2 && !beacon.echo) beacon.echo = { x: e.x, z: e.z, at: now + 2400 };
           beacon.p[language] = roll(false, language, showing(language));
           game.emit("beacon", { i, sid: player.sid, word });
         }
@@ -674,9 +847,11 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
       const d = level.cage.door;
       const caged = world.all("explorer").filter((x) => x.owner && (s.people[x.owner]?.s === CAGED || insideCage(x.x, x.z))).length;
       const outside = (e.x - d.x) * d.ox + (e.z - d.z) * d.oz > 0;
-      if (caged > 0 && outside && (e.x - d.x) ** 2 + (e.z - d.z) ** 2 < CAGE_REACH ** 2 && fits(word, promptFor(s.cage.p, language))) {
+      if (s.cage.openUntil <= now && caged > 0 && outside && (e.x - d.x) ** 2 + (e.z - d.z) ** 2 < CAGE_REACH ** 2 && fits(word, promptFor(s.cage.p, language))) {
         did = true;
         p.score += POINTS.rescue * caged;
+        p.xp += 3;
+        medal(player.sid, 2);
         s.cage.openUntil = now + CAGE_OPEN_MS;
         setDoor(CAGE_DOOR, 1);
         s.cage.p[language] = roll(true, language, showing(language));
@@ -686,22 +861,26 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
 
       const view = game.view(player.sid);
       if ((view.wardAt ?? 0) <= now && fits(word, promptFor(s.ward.p, language))) {
-        did = true;
-        view.wardAt = now + WARD_MS;
-        s.ward.p[language] = roll(true, language, showing(language));
         let hit = false;
         for (const w of wardens()) {
-          if (w.mode === ASLEEP) continue;
+          if (w.mode === ASLEEP || w.mode === STUNNED) continue;
           const dx = w.x - e.x;
           const dz = w.z - e.z;
-          if (dx * dx + dz * dz >= WARD_REACH * WARD_REACH || !nav.seesThrough(e.x, e.z, w.x, w.z)) continue;
+          if (dx * dx + dz * dz >= (WARD_REACH + p.frost) ** 2 || !nav.seesThrough(e.x, e.z, w.x, w.z)) continue;
           hit = true;
           Object.assign(brainOf(w), { stunUntil: now + STUN_MS, chase: "", seen: null });
           world.set(w, { mode: STUNNED, tx: w.x, tz: w.z, spd: 0 });
         }
-        if (hit) p.score += POINTS.ward;
-        else noise(e.x, e.z);
-        game.emit("ward", { sid: player.sid, hit, x: e.x, z: e.z });
+        if (hit || !did) {
+          did = true;
+          view.wardAt = now + WARD_MS - p.frost * 4000;
+          s.ward.p[language] = roll(true, language, showing(language));
+          if (hit) {
+            p.score += POINTS.ward;
+            p.xp += 2;
+          } else noise(e.x, e.z);
+          game.emit("ward", { sid: player.sid, hit, x: e.x, z: e.z });
+        }
       }
 
       if (did) game.used.add(word);

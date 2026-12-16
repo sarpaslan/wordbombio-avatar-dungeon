@@ -5,7 +5,7 @@ import def, { CAGED, CHASE, ESCAPED, FREE, STUNNED } from "../client/world.js";
 import { CAGE_DOOR, GATE, inCage, levelOf } from "../client/level.js";
 import { END_MS, dungeon, options, type Game, type Pools } from "../src/dungeon.js";
 
-type Values = { minutes?: number; warden?: "calm" | "normal" | "relentless"; prompts?: "easy" | "normal" | "hard" };
+type Values = { journey?: "sprint" | "expedition"; minutes?: number; warden?: "calm" | "normal" | "relentless"; prompts?: "easy" | "normal" | "hard" };
 
 function open(names: string[], values: Values = {}) {
   const words = createTestWords();
@@ -274,5 +274,203 @@ test("shut doors hold on the process and on the walker's own screen, and open on
   t.advance(2000);
   assert.ok(!inCage(lv, explorer(t, "s2").x, explorer(t, "s2").z), "Bob walks out of the open cage");
   assert.equal(g.state.people.s2.s, FREE);
+  assert.deepEqual(t.errors, []);
+});
+
+function chargeAll(t: T) {
+  const g = game(t);
+  level(t).beacons.forEach((spot, i) => {
+    move(t, "s1", spot.x + 1.3, spot.z);
+    const b = g.state.beacons[i];
+    for (let j = 0; j < b.need; j++) t.submit("s1", wordFor(b.p["en-US"]));
+    assert.ok(b.lit);
+  });
+  assert.ok(g.state.gate);
+}
+
+test("expedition carries light and upgrades through three floors under one deadline", async () => {
+  const t = open(["Ann"], { journey: "expedition" });
+  await begin(t);
+  const g = game(t);
+  const deadline = g.state.endsAt;
+  for (let floor = 1; floor <= 3; floor++) {
+    const lv = level(t);
+    assert.equal(g.state.floor, floor);
+    assert.equal(g.state.endsAt, deadline);
+    assert.equal(g.state.gate, false);
+    assert.equal(g.state.beacons.filter((b) => b.volatile).length, floor);
+    assert.equal(g.state.beacons[0].need, floor === 3 ? 3 : 2);
+    const p = g.state.people.s1;
+    if (floor > 1) {
+      assert.equal(p.shields, 1);
+      assert.ok(p.xp >= 12);
+      assert.equal(explorer(t, "s1").fleet, 1);
+      assert.equal(explorer(t, "s1").mode, FREE);
+      assert.equal(g.view("s1").wardAt, 0);
+    }
+    chargeAll(t);
+    if (floor === 1) {
+      t.input("s1", "upgrade", "shell");
+      t.input("s1", "upgrade", "fleet");
+      assert.equal(p.shell, 1);
+      p.shields = 0;
+    }
+    move(t, "s1", lv.exit.x, lv.exit.line - 1);
+    t.advance(300);
+    if (floor < 3) {
+      assert.notEqual(lv.v, level(t).v);
+      assert.equal(t.events.filter((e) => e.name === "over").length, 0);
+    }
+  }
+  t.advance(END_MS);
+  await t.settle();
+  assert.ok(t.result && t.result !== "aborted" && !t.result.outcome);
+  assert.deepEqual(t.errors, []);
+});
+
+test("expedition regroups stragglers but an intermediate escape never wins on timeout", async () => {
+  for (const timeout of [false, true]) {
+    const t = open(["Ann", "Bob"], { journey: "expedition" });
+    await begin(t);
+    const g = game(t);
+    chargeAll(t);
+    const lv = level(t);
+    move(t, "s1", lv.exit.x, lv.exit.line - 1);
+    t.advance(200);
+    assert.equal(g.state.floor, 1);
+    assert.ok(g.state.descendAt > t.now());
+    if (timeout) g.state.endsAt = t.now() + 1000;
+    t.advance(12300);
+    await t.settle();
+    if (timeout) {
+      assert.ok(t.result && t.result !== "aborted");
+      assert.equal(t.result.outcome, "loss");
+    } else {
+      assert.equal(g.state.floor, 2);
+      assert.equal(g.state.people.s2.s, FREE);
+    }
+    assert.deepEqual(t.errors, []);
+  }
+});
+
+test("upgrades cost earned levels, cap at two, and a shell absorbs one catch", async () => {
+  const t = open(["Ann", "Bob"]);
+  await begin(t);
+  const g = game(t);
+  const p = g.state.people.s1;
+  t.input("s1","upgrade","fleet");
+  assert.equal(p.fleet,0);
+  p.xp = 18;
+  for (const key of ["bad", "frost", "frost", "frost", "shell", "fleet"]) t.input("s1","upgrade",key);
+  assert.deepEqual([p.frost,p.shell,p.fleet],[2,1,0]);
+  const w = warden(t);
+  g.state.wakeAt = t.now();
+  move(t, "s1", w.x + .65, w.z);
+  t.advance(250);
+  assert.equal(p.s, FREE);
+  assert.equal(p.shields, 0);
+  assert.equal(w.mode, STUNNED);
+  assert.ok(t.events.some((e) => e.name === "block"));
+  t.submit("s1", wordFor(g.state.ward.p["en-US"]));
+  assert.equal(g.view("s1").wardAt, t.now() + 12000);
+  assert.deepEqual(t.errors, []);
+});
+
+test("timed beacon loses a charge, restoring it grants no extra XP or score", async () => {
+  const t = open(["Ann"]);
+  await begin(t);
+  const g = game(t);
+  g.state.wakeAt = t.now() + 60000;
+  const i = g.state.beacons.findIndex(b => b.volatile);
+  const b = g.state.beacons[i], spot = level(t).beacons[i];
+  move(t, "s1", spot.x + 1.3, spot.z);
+  t.submit("s1", wordFor(b.p["en-US"]));
+  const {xp,score} = g.state.people.s1;
+  assert.equal(b.have, 1);
+  t.advance(14100);
+  assert.equal(b.have, 0);
+  t.submit("s1", wordFor(b.p["en-US"]));
+  assert.equal(b.have, 1);
+  assert.equal(g.state.people.s1.xp, xp);
+  assert.equal(g.state.people.s1.score, score);
+  assert.deepEqual(t.errors, []);
+});
+
+test("three distinct prisoner words open the cage once while someone is free", async () => {
+  const t = open(["Ann", "Bob"]);
+  await begin(t);
+  const g = game(t), w = warden(t);
+  g.state.wakeAt = t.now();
+  move(t, "s1", w.x + .7, w.z);
+  t.advance(300);
+  assert.equal(g.state.people.s1.s, CAGED);
+  g.state.wakeAt = t.now() + 60000;
+  for (let i=3; i>0; i--) {
+    const word = wordFor(g.state.cage.p["en-US"]);
+    t.submit("s1", word);
+    t.submit("s1", word);
+    assert.equal(g.state.cage.locks,i-1);
+  }
+  assert.ok(g.state.cage.openUntil > t.now());
+  t.advance(5000);
+  t.submit("s1", wordFor(g.state.cage.p["en-US"]));
+  assert.ok(g.state.cage.openUntil < t.now());
+  assert.deepEqual(t.errors, []);
+});
+
+test("echo snares are telegraphed, slow the walker briefly and clear on completion", async () => {
+  const t = open(["Ann"], { journey: "expedition" });
+  await begin(t);
+  const g = game(t);
+  chargeAll(t);
+  move(t, "s1", level(t).exit.x, level(t).exit.line - 1);
+  t.advance(300);
+  assert.equal(level(t).floor, 2);
+  const b = g.state.beacons[0], spot = level(t).beacons[0];
+  move(t, "s1", spot.x + 1.3, spot.z);
+  t.submit("s1", wordFor(b.p["en-US"]));
+  assert.ok(b.echo && b.echo.at === t.now() + 2400);
+  t.advance(2100);
+  assert.equal(explorer(t, "s1").slow, 0);
+  t.advance(500);
+  assert.equal(explorer(t, "s1").slow, 1);
+  assert.equal(t.events.filter(e => e.name === "snare").length, 1);
+  t.advance(1900);
+  assert.equal(explorer(t, "s1").slow, 0);
+  t.submit("s1", wordFor(b.p["en-US"]));
+  assert.ok(b.lit && !b.echo);
+  assert.deepEqual(t.errors, []);
+});
+
+test("room records survive a rematch, upgrades and XP do not", async () => {
+  const t = open(["Ann"]);
+  await begin(t);
+  const g = game(t);
+  chargeAll(t);
+  t.input("s1", "upgrade", "fleet");
+  move(t, "s1", level(t).exit.x, level(t).exit.line - 1);
+  t.advance(END_MS + 300);
+  await t.settle();
+  assert.equal(g.view("s1").wins, 1);
+  assert.equal(g.view("s1").medals, 5);
+  const best = g.view("s1").best;
+  assert.ok(best && best > 60);
+  await begin(t);
+  assert.equal(g.view("s1").best, best);
+  assert.equal(g.state.people.s1.xp, 0);
+  assert.equal(explorer(t, "s1").fleet, 0);
+  assert.deepEqual(t.errors, []);
+});
+
+test("a beacon word does not waste a matching ward when no Warden is awake", async () => {
+  const t = open(["Ann"]);
+  await begin(t);
+  const g = game(t);
+  const b = level(t).beacons[0];
+  move(t, "s1", b.x + 1.3, b.z);
+  const word = g.state.beacons[0].p["en-US"] + g.state.ward.p["en-US"];
+  t.submit("s1", word.toLowerCase());
+  assert.equal(g.state.beacons[0].have, 1);
+  assert.equal(g.view("s1").wardAt, 0);
   assert.deepEqual(t.errors, []);
 });

@@ -3,6 +3,9 @@ import def, { ASLEEP, CAGED, CHASE, DASH_COOLDOWN, ESCAPED, FEAST, FREE, STUNNED
 import { BEACON_REACH, CAGE_REACH, CAGE_DOOR, GATE, levelOf } from "./level.js";
 import { buildFlameBall } from "./mesh.js";
 import { Renderer } from "./render.js";
+import { Journal } from "./journal.js";
+import { Charms } from "./charms.js";
+import { FLOORS } from "./progression.js";
 import { Sound } from "./audio.js";
 
 const wb = window.wb;
@@ -23,15 +26,16 @@ const FOV = (40 * Math.PI) / 180;
 const MAX_FOV = (64 * Math.PI) / 180;
 const DIST = 12.5;
 const MIN_HALF_WIDTH = 5.2;
-const STICK_REACH = 32;
+const MOON = [[.73,.86,1.45],[1.12,.67,1.52],[1.42,.71,.65]];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const modest = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
 const DASH_MS = (DASH_COOLDOWN * 1000) / def.tick;
 const LUNGE_MS = 900;
 const BOO_MS = 1100;
 const WARDEN_EYES = [1.6, 0.16, 0.06];
 const TOP_M = 72;
 const BOTTOM_M = 132;
-const HELP =
-  "Stand by a beacon and say words with its letters. Light every beacon, then leave through the north gate. Hide from the Warden, or say the ward word (blue ring, bottom of the screen) to stun it. Caught players wait in the cage: say a word with the cage letters at its door to free them. Space dashes. Once you're out, Tab or the eye button watches someone else.";
+const HELP = "Walk with WASD, arrows or drag. Follow the gold path on the map (M). Stand near a beacon and press Enter or tap Say a word. Use its letters in a new word. Timed beacons lose a charge if you wait too long. Chain words within 9 seconds and use 6+ letters for extra XP. Tap your wisp (U) for upgrades.\n\nDash with Space. Gold circles turn red and snare you. A ward word stuns nearby Wardens. From outside the cage, solve its letters to rescue everyone. Prisoners can also solve three locks together once per floor while a teammate is free. Walk out quickly!\n\nLeave north once all beacons glow. In Expedition the first escape starts a 12-second countdown to regroup, then everyone descends. Beat the last floor before time runs out. Tab cycles teammates while watching.";
 
 const flame = buildFlameBall();
 const pt = new Float32Array(3);
@@ -278,8 +282,9 @@ class Hud {
       t.el.style.display = "";
       t.shown = true;
     }
-    if (t.key !== src || t.lang !== lang) {
-      t.key = src;
+    const signature = promptOf(src.p, lang) + "/" + src.have;
+    if (t.key !== signature || t.lang !== lang) {
+      t.key = signature;
       t.lang = lang;
       t.el.replaceChildren(...fill(src, lang));
     }
@@ -342,7 +347,7 @@ class Hud {
 }
 
 async function main() {
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: "default" });
   const hud = new Hud();
   if (!gl) {
     hud.say("Avatar Dungeon needs WebGL2", "red", 1e9);
@@ -351,14 +356,16 @@ async function main() {
   const renderer = new Renderer(gl);
   const textures = renderer.textures(new URL("textures.webp", import.meta.url));
   const sound = new Sound(wb);
+  const charms = new Charms(renderer);
 
   await wb.ready;
   const world = await wb.world(def);
+  const journal = new Journal(wb, world);
   world.input.bind(canvas, { keys: { talk: [], dash: ["Space"] } });
   let avatars = null;
   try {
-    avatars = await createAvatars(gl);
-    avatars.plates(true);
+    if (wb.app?.id !== "preview") avatars = await createAvatars(gl);
+    avatars?.plates(true);
   } catch (e) {
     console.warn(e);
   }
@@ -389,7 +396,8 @@ async function main() {
   world.on("cue", ({ entity, name, mine }) => {
     if (name !== "dash") return;
     if (mine) {
-      coolDash(DASH_MS);
+      const fleet = wb.state?.people?.[wb.me?.sid]?.fleet || 0;
+      coolDash(200 + (DASH_MS - 200) / (1 + fleet * .35));
       sound.wbSound("valley_dash", { volume: 0.7 });
       return;
     }
@@ -404,9 +412,13 @@ async function main() {
   let typing = false;
   const meMode = () => world.mine?.fields.mode ?? FREE;
   const playing = () => wb.state?.phase === "dark" || wb.state?.phase === "escape";
-  const canSpeak = () => !!world.mine && playing() && meMode() === FREE;
+  let over = false;
+  const canSpeak = () => !over && !!world.mine && playing() && (meMode() === FREE ||
+    (meMode() === CAGED && wb.state.cage.locks > 0 && wb.state.cage.openUntil <= wb.now()));
   const openEntry = () => {
     if (!canSpeak()) return;
+    journal.close();
+    input.placeholder = meMode() === CAGED ? "Unlock the cage" : "Type a word";
     entry.classList.add("on");
     input.focus();
     typing = true;
@@ -429,7 +441,7 @@ async function main() {
       if (!e.repeat) watchNext();
       return;
     }
-    if (e.key !== "Enter") return;
+    if (e.key !== "Enter" || e.repeat || e.target instanceof HTMLButtonElement) return;
     e.preventDefault();
     openEntry();
   });
@@ -458,6 +470,9 @@ async function main() {
     }
   });
   speak.addEventListener("click", openEntry);
+  entry.addEventListener("pointerdown", e => {
+    if (e.target !== input) e.preventDefault();
+  });
   let wrongAt = 0;
   const flagWord = (good) => {
     hud.markSaid(good);
@@ -485,8 +500,26 @@ async function main() {
     const d = data ?? {};
     const lv = level();
     const mine = d.sid && d.sid === wb.me?.sid;
-    if (n === "begin") hud.say("Light the beacons", "blue", 2400);
-    else if (n === "wake") {
+    if (n === "begin") {
+      over = false;
+      closeEntry();
+      coolDash(0);
+      journal.close();
+      hud.say(d.floor > 1 ? FLOORS[d.floor-1] : "Light the beacons", "blue", 1800);
+    } else if (n === "unlock" && mine) {
+      sound.play("beacon_word");
+      flagWord(true);
+    } else if (n === "upgrade" && mine) {
+      sound.play("rescue", { volume: .6 });
+      hud.whisper(({fleet:"Fleet",frost:"Frost",shell:"Shell"})[d.perk] + " upgraded");
+    } else if (n === "block" || n === "snare") {
+      sound.play(n === "block" ? "ward_flash" : "cage_slam", { x:d.x, z:d.z, far:14, volume:.65 });
+      if (n === "block") flashes.push({ x:d.x, z:d.z, t:performance.now() });
+    } else if (n === "faded") {
+      const b = lv?.beacons[d.i];
+      const e = world.mine;
+      if (b && e && Math.hypot(e.x-b.x,e.z-b.z)<8) hud.whisper("Beacon lost one charge");
+    } else if (n === "wake") {
       sound.wbSound("haunt_monster_roar");
       hud.say(d.n > 1 ? "Wardens awake" : "Warden awake", "red", 2000);
     } else if (n === "spotted") {
@@ -533,7 +566,7 @@ async function main() {
       flashes.push({ x: d.x, z: d.z, t: performance.now() });
       sound.play("ward_flash", { x: d.x, z: d.z, far: 30 });
       if (mine) {
-        flash = 0.35;
+        flash = 0.25;
         flagWord(true);
         if (d.hit) hud.say("Stunned", "blue", 1300);
       }
@@ -541,12 +574,16 @@ async function main() {
       sound.play("lights_out");
       hud.say("Lights out", "red", 1800);
     } else if (n === "over") {
-      if (d.why === "out" && d.out) hud.say(`${d.out} of ${d.of} escaped`, "blue", 4000);
+      over = true;
+      journal.close();
+      if (d.out) hud.say(`${d.out} of ${d.of} escaped`, "blue", 4000);
       else if (d.why === "time" || d.why === "caught") hud.say(d.why === "time" ? "Time's up" : "All caught", "red", 4000);
       closeEntry();
       if (!d.out) sound.wbSound("haunt_monster_laugh");
     } else if (n === "nope" && d.why) {
       flagWord(false);
+      const reason = {used:"Already used",fit:"No matching letters here",invalid:"Unknown word",caged:"Wait for a rescue"}[d.why];
+      if (reason) hud.whisper(reason);
     }
   });
 
@@ -601,7 +638,8 @@ async function main() {
       p.className = `pip${j < st.have ? " on" : ""}`;
       pips.append(p);
     }
-    return [tilesOf(promptOf(st.p, lang), "ghost"), pips];
+    if (st.volatile) pips.classList.add("timed");
+    return [tilesOf(promptOf(st.p, lang).toUpperCase(), "ghost"), pips];
   };
   const fillCage = (cage, lang) => [tilesOf(promptOf(cage.p, lang), "blood")];
 
@@ -622,8 +660,8 @@ async function main() {
   const wardensHere = new Set();
   const monsters = !!avatars?.costumes.includes("monster");
   const fr = { time: 0, torch: 1, cut: false, cutX: 0, cutZ: 0, avatars: null, danger: 0, flash: 0, ambient: 0.05, fade: 1 };
-  const WISP = [1.2, 0.85, 0.45];
-  const WISP_CAGED = [0.6, 1, 0.6];
+  let lite = modest;
+  let slowFrames = 0;
   const DRIPS = ["drip_a", "drip_b", "drip_c"];
 
   const edge = (x, z, cls) => {
@@ -734,7 +772,12 @@ async function main() {
     const dt = last ? Math.min(100, now - last) / 1000 : 0.016;
     last = now;
     const time = now / 1000;
-    const dpr = Math.min(touch ? 1.6 : 2, window.devicePixelRatio || 1);
+    if (!lite && !document.hidden) {
+      slowFrames = Math.max(0, slowFrames + (dt > .033 ? 1 : -1));
+      if (slowFrames > 40) lite = true;
+    }
+    const pixels = Math.max(1,canvas.clientWidth * canvas.clientHeight);
+    const dpr = Math.min(lite ? 1.15 : touch ? 1.6 : 2, window.devicePixelRatio || 1, Math.sqrt((lite ? 650000 : 1850000) / pixels));
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) {
@@ -754,6 +797,7 @@ async function main() {
     if (lv !== levelRef) {
       const fresh = !levelRef || lv.v !== levelRef.v;
       levelRef = lv;
+      for (let i=0; i<hud.tags.length; i++) hud.hideTag(i);
       renderer.setLevel(lv);
       if (fresh) {
         fade = 0;
@@ -763,6 +807,10 @@ async function main() {
     renderer.ensureTarget(w, h);
     const s = wb.state;
     const phase = s?.phase ?? "wait";
+    if (phase === "wait" && over) {
+      over = false;
+      hud.center.className = "";
+    }
     const mine = world.mine;
     const myMode = mine?.fields.mode ?? FREE;
     syncAvatars(now);
@@ -825,19 +873,23 @@ async function main() {
     const dark = s && s.darkUntil > wb.now();
     torch += ((dark ? 0.12 : 1) - torch) * Math.min(1, dt * (dark ? 6 : 1.5));
     renderer.beginFx();
+    charms.draw(lv, s, wb.now(), cam, reduced ? 0 : time, lite);
+    if (playing() && !typing && myMode === FREE && journal.level === lv)
+      charms.trail(lv, journal.path, s?.gate, reduced ? 0 : time);
+    let nearbyLights = 0;
     for (const e of world.entities) {
       if (e.kind !== "explorer" || !e.owner) continue;
       const mode = e.fields.mode ?? FREE;
       if (mode === ESCAPED && !e.mine) continue;
       const lead = e === focus;
       if (!lead && (Math.abs(e.x - cam.x) > 16 || Math.abs(e.z - cam.z) > 18)) continue;
-      renderer.addLight(e.x, e.z, lead ? "mine" : "other", mode === CAGED ? 0.6 : 1);
-      const bob = Math.sin(time * 3 + e.id) * 0.06;
-      const wc = mode === CAGED ? WISP_CAGED : WISP;
-      renderer.fxMesh(flame, e.x + 0.42, 1.25 + bob, e.z + 0.1, 0.1, 0.1, 0.1, wc[0], wc[1], wc[2], 1, time);
-      if (!avatars) renderer.fxMesh(flame, e.x, 0, e.z, 0.4, 0.55, 0.4, 0.8, 0.7, 0.6, 0, 0);
+      if (lead || !lite || nearbyLights++ < 6) renderer.addLight(e.x, e.z, lead ? "mine" : "other", mode === CAGED ? 0.6 : 1);
+      charms.avatar(e, lead, !avatars, reduced ? 0 : time, playing() && s?.people?.[e.owner]?.shields, e.mine && wb.view?.medals);
     }
-    if (!monsters) for (const e of world.entities) if (e.kind === "warden") wardenEyes(e, phase, time);
+    if (!monsters) for (const e of world.entities) if (e.kind === "warden" && Math.abs(e.x-cam.x)<18 && Math.abs(e.z-cam.z)<18) {
+      charms.monster(e, e.fields.mode === ASLEEP || phase === "wait", reduced ? 0 : time);
+      wardenEyes(e, phase, time);
+    }
     for (let i = flashes.length - 1; i >= 0; i--) {
       const f = flashes[i];
       const age = (now - f.t) / 1000;
@@ -859,12 +911,13 @@ async function main() {
     for (let i = 0; i < lv.beacons.length; i++) {
       const b = lv.beacons[i];
       const st = s?.beacons?.[i];
+      if (Math.abs(b.x-cam.x)>18 || Math.abs(b.z-cam.z)>18) continue;
       if (st?.lit) {
         const p = 1 + Math.sin(time * 3 + i) * 0.06;
         renderer.fxMesh(flame, b.x, 1.0, b.z, 0.5 * p, 0.85 * p, 0.5 * p, 0.55, 1.0, 1.25, 1, time * 0.7);
         renderer.fxMesh(flame, b.x, 1.0, b.z, 0.3, 1.2, 0.3, 0.9, 1.2, 1.3, 1, -time);
       } else {
-        renderer.fxMesh(flame, b.x, 1.0, b.z, 0.18, 0.12 + Math.sin(time * 5 + i) * 0.02, 0.18, 0.7, 0.18, 0.06, 1, time);
+        renderer.fxMesh(flame, b.x, 1.04, b.z, .41, .35 + Math.sin(time * 5 + i) * .04, .41, 1, .54, .18, 1, time);
       }
       const need = st?.need ?? 0;
       const have = st?.lit ? need : st?.have ?? 0;
@@ -904,7 +957,9 @@ async function main() {
     fr.avatars = avatars;
     fr.danger = danger;
     fr.flash = flash;
-    fr.ambient = phase === "wait" ? 0.1 : 0.05;
+    fr.ambient = phase === "wait" ? .38 : dark ? .085 : .255;
+    fr.moon = MOON[(s?.floor || 1)-1];
+    if (reduced) { fr.flash = 0; fr.time = 0; }
     fr.fade = fade;
     renderer.draw(fr);
     renderer.beginLights();
@@ -955,25 +1010,6 @@ async function main() {
 
     arrows = 0;
     if (playing() && mine && myMode === FREE && s) {
-      let b1 = -1;
-      let b2 = -1;
-      let d1 = Infinity;
-      let d2 = Infinity;
-      for (let i = 0; i < lv.beacons.length; i++) {
-        if (s.beacons?.[i]?.lit) continue;
-        const d = (lv.beacons[i].x - mine.x) ** 2 + (lv.beacons[i].z - mine.z) ** 2;
-        if (d < d1) {
-          b2 = b1;
-          d2 = d1;
-          b1 = i;
-          d1 = d;
-        } else if (d < d2) {
-          b2 = i;
-          d2 = d;
-        }
-      }
-      if (b1 >= 0) edge(lv.beacons[b1].x, lv.beacons[b1].z, "ghost");
-      if (b2 >= 0) edge(lv.beacons[b2].x, lv.beacons[b2].z, "ghost");
       if (s.gate) edge(lv.exit.x, lv.exit.z, "gate");
       if (caged) edge(lv.cage.door.x, lv.cage.door.z, "blood");
     }
@@ -982,6 +1018,7 @@ async function main() {
     if (now - hudAt > 100) {
       hudAt = now;
       updateHud(s, phase, mine, myMode, focus);
+      journal.update(lv, s, mine, focus, caged, typing, chased && wardenDist < 10, over);
     }
   };
 
@@ -1000,11 +1037,11 @@ async function main() {
       watchedSid = watched;
       if (watched) hud.whisper(`Watching ${name(watched)}`);
     }
-    const wardOn = live && !!mine && myMode === FREE;
-    hud.setWard(wardOn, wardOn ? promptOf(s.ward?.p, wb.language) : "", wb.view?.wardAt ?? 0, wb.now());
+    const wardOn = live && !!mine && myMode === FREE && !over;
+    hud.setWard(wardOn, wardOn ? promptOf(s.ward?.p, wb.language).toUpperCase() : "", wb.view?.wardAt ?? 0, wb.now());
     speak.classList.toggle("on", canSpeak() && !typing);
     if (!canSpeak() && typing) closeEntry();
-    const dashOn = !!mine && myMode === FREE && phase !== "over" && !typing;
+    const dashOn = !!mine && myMode === FREE && !over && !typing;
     if (dashEl.hidden === dashOn) dashEl.hidden = !dashOn;
   };
 

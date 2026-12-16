@@ -12,8 +12,8 @@
     "start": "node --env-file-if-exists=.env --import tsx server.ts",
     "dev": "node --env-file-if-exists=.env --import tsx server.ts --watch",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test test/*.test.ts",
-    "preview": "wordbomb preview client --host preview.js --file avatar-toolkit=node_modules/@wordbombio/avatar-toolkit/dist/client"
+    "test": "node --import tsx --test test/*.test.ts test/*.test.js",
+    "preview": "node run-preview.js"
   },
   "dependencies": {
     "@wordbombio/avatar-toolkit": "^0.1.0",

@@ -10,27 +10,61 @@
 <body>
 <canvas id="view"></canvas>
 <div id="labels"></div>
+<section id="lobby" hidden>
+  <h1>Avatar <span>Dungeon</span></h1>
+  <div>Light the beacons. Escape the Warden.</div>
+  <small id="records"></small>
+</section>
+<div id="controls" hidden><span>WASD to move</span> · <span>Space to dash</span> · <span>Enter for words</span></div>
 <div id="lintel" hidden>
+  <div id="floor"></div>
+  <div id="progress">
   <div id="clock"></div>
   <div id="beacons"></div>
   <div id="gate"><i></i><i></i><i></i></div>
+  </div>
+  <div id="goal"></div>
 </div>
+<button id="rank" hidden aria-label="View upgrades" aria-expanded="false">
+  <svg viewBox="0 0 44 44" aria-hidden="true">
+    <path fill="#99edda" stroke="#171329" stroke-width="2" d="M4 28Q2 11 20 9Q11 9 10 2Q18 1 22 7Q25 0 34 2Q32 9 25 9Q43 12 40 30Q39 42 33 37Q29 44 22 38Q15 44 11 37Q4 41 4 28Z"/>
+    <path fill="#e5fff0" d="M7 25Q8 10 24 13Q11 14 7 25"/>
+    <path stroke="#231937" stroke-width="4" stroke-linecap="round" d="M15 21v4m14-4v4"/>
+    <path stroke="#f38791" stroke-width="3" stroke-linecap="round" d="M10 28h3m18 0h3"/>
+    <path stroke="#231937" stroke-width="2" fill="none" d="M19 26q3 4 6 0"/>
+  </svg>
+  <strong id="rank-text"></strong><span id="meter"><i></i></span><small id="points"></small>
+</button>
+<section id="perks" hidden>
+  <header><strong id="perk-title"></strong><button id="close" aria-label="Close upgrades">×</button></header>
+  <button data-perk="fleet">Fleet <b></b><small>Dash recharges 35% faster per rank</small></button>
+  <button data-perk="frost">Frost <b></b><small>Ward reaches 1 m farther and recharges 4s sooner</small></button>
+  <button data-perk="shell">Shell <b></b><small>Block one catch per rank each floor</small></button>
+  <footer id="xp"></footer><footer id="stamps"></footer>
+</section>
+<button id="map" aria-label="Toggle dungeon map" aria-expanded="false" hidden>
+  <canvas width="264" height="292"></canvas>
+  <span>Tap ◆ beacon or ▥ cage to set a route</span>
+</button>
+<div id="hint" hidden></div>
+<div id="gain" hidden></div>
 <div id="whispers"></div>
-<div id="center"><b></b></div>
-<div id="tray">
-  <div id="said"></div>
+<div id="center" role="status"><b></b></div>
   <div id="ward" hidden>
     <div id="sigil"><i></i></div>
-    <div id="ward-tiles" class="tiles"></div>
+    <span id="ward-name">Ward</span><div id="ward-tiles" class="tiles"></div>
     <i id="ward-fill"></i>
   </div>
+<div id="tray">
+  <div id="said"></div>
   <form id="entry" autocomplete="off">
-    <input id="word" type="text" maxlength="40" enterkeyhint="send" autocapitalize="characters" spellcheck="false">
+    <input id="word" aria-label="Say a word" type="text" maxlength="40" enterkeyhint="send" autocapitalize="characters" spellcheck="false">
+    <button type="submit" aria-label="Submit word">Say</button>
   </form>
-  <button id="speak" type="button">Say a word</button>
+  <button id="speak" type="button">Say a word <kbd>Enter</kbd></button>
 </div>
 <button id="dash" type="button" aria-label="Dash" aria-keyshortcuts="Space" hidden>
-<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="29"/><circle id="dash-arc" class="arc" cx="32" cy="32" r="29" pathLength="100"/></svg>
+<small>Space</small><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="29"/><circle id="dash-arc" class="arc" cx="32" cy="32" r="29" pathLength="100"/></svg>
 <svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 24h12M8 32h14M12 40h12" class="streak"/><path d="M30 20l12 12-12 12M40 20l12 12-12 12" class="chevron"/></svg>
 </button>
 <div id="stick" hidden><div id="knob"></div></div>

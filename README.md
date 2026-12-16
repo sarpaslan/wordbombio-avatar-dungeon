@@ -1,48 +1,64 @@
 # Avatar Dungeon
 
-A horror party game for Word Bomb. Everyone walks a dark dungeon as their own Word Bomb avatar. Light the beacons with words, open the gate and get out before the Warden (Word Bomb's Haunted House monster) catches you.
+A co-op Word Bomb dungeon crawler for 1–32 players. Explore a seeded maze as your room avatar, speak words to power beacons and get through the north gate before the Warden catches everyone. The mint wisp beside you tracks your upgrades.
 
-Every match makes a new dungeon. Torches light parts of it; the rest is dark. You carry a small light, and other players show as small lights.
+## Choose a journey
 
-The screen shows only a few things. At the top: the clock, one socket per beacon (lit sockets turn blue) and the gate (its bars lift when it opens). Beacon and cage letters float over the beacon and the cage door, and glow brighter when you're close enough for your word to count. At the bottom: the ward letters next to a blue ring, and the dash button. A word you say shows as tiles for a moment: blue if it counted, red if it didn't. Short messages show in the middle for your own events (Run, Caught, Escaped, Gate open) and under the clock for others (Mara caught).
+**Sprint** is the default one-floor match. **Expedition** sends the party through three new mazes on one shared clock. Select it under Journey in the host settings. Six minutes is the default. Try eight to ten for a first expedition.
 
-<img src="docs/gate.webp" width="480" alt="The cage gate in torchlight">
+| Floor | What changes |
+|---|---|
+| Mosslight Keep | The Warden wakes in 12 seconds. Learn the gold route, word prompts and warning circles. |
+| Amethyst Hollow | The Warden wakes in 10 seconds. Unfinished beacon words leave an echo where you stood. Move out within 2.4 seconds or finish the beacon to cancel it. |
+| Ember Crown | The Warden wakes in 8 seconds. Each beacon needs one extra word. Lighting a beacon before the last plunges the room into darkness for at least 5 seconds. Echoes still apply. |
 
-*All five beacons lit: the gate is open. Get out.*
+On the first two floors, the first escape starts a 12-second regroup countdown. If everyone still inside is locked up, the party descends immediately. Everyone returns to play on the new floor. Only players who walked out earn the escape bonus. On the last floor, at least one person must escape to win. Losing all free players to a shut cage or running out of time before the final escape ends the run.
 
-<img src="docs/phone.webp" width="240" alt="Six players in the first room on a phone">
+## How to play
 
-*Six players start together in the torch-lit first room.*
+1. **Find a beacon.** Follow the gold route on the map and the chevrons at doorways. Expand the map with M or a tap. Tap a cyan diamond or an occupied cage to route there. Tap again to clear it. The yellow marker follows your camera, white marks teammates and red marks nearby awake Wardens.
+2. **Use its letters.** Stand within 2.4 m. For TR, try TRAP, STRONG or ASTRAY. Words must pass Word Bomb's dictionary and cannot be reused during the run. An hourglass marks a timed beacon. Keep answering within 14, 12 or 10 seconds per charge as you descend. Missing the deadline costs one charge. Restoring a lost charge earns no extra XP or points. Calm removes these timers.
+3. **Stay moving.** Wardens investigate noise and see farther in lit areas. Break line of sight or type a word containing the Ward letters to stun nearby Wardens for 4 seconds. A missed ward still makes noise and spends the cooldown. Every lit beacon increases patrol and chase speed. The gate opening adds another burst.
+4. **Watch the floor.** A gold ring warns for 1.6 seconds before turning red for 1.4 seconds. Step around it or dash through. Getting snared slows you for 1.8 seconds and alerts a Warden. Torches also go out periodically.
+5. **Rescue friends.** Solve the cage letters at the outside of its door. Prisoners can instead solve three changing prompts together while another player is free, once per floor. Get out within 4.5 seconds or the cage locks again.
+6. **Escape north** when all beacons glow. Players who escape the final floor rank first, then by score. Tab or the eye button cycles teammates while watching.
 
-## How it plays
+## Wisp progression
 
-1. **Spread out.** The match starts in the first room. The Warden sleeps for 12 seconds. From 9 players there are two Wardens, from 19 three, each starting in its own room.
-2. **Light the beacons.** Stand next to a beacon and say words that contain its letters (`TR` takes `TRAP`, `STRONG`, `ASTRAY`...). Each beacon needs a few words, from anyone. The Warden hears every word and comes to check.
-3. **Run.** The Warden sees you from far in torch or beacon light, from close in the dark, and from further while you type a word. Hide behind a pillar or a corner, or say the **ward** word to stun it for 4 seconds (once every 20 seconds).
-4. **The cage.** Caught players go to the cage. A player at the cage door who says a word with the cage letters opens it for a few seconds. If you're inside when it shuts, you're locked in too.
-5. **Escape.** When every beacon is lit, the gate in the north wall opens and the Warden speeds up. Walk out through the gate.
-6. **Lights out.** Sometimes the torches go dark for a few seconds.
-7. **Watch.** Once you're out, or while you spectate, the camera follows a player still inside. Tab or the eye button in the bar picks the next one.
+A new beacon charge gives 2 XP, plus 1 for six or more letters and 1 for continuing a chain within nine seconds. Every lit beacon gives each seated player 1 XP. A rescue gives 3 XP and a successful ward gives 2 XP.
 
-The match ends when nobody is free inside (everyone escaped or caged) or time runs out. After two and a half seconds Word Bomb shows the results: players who escaped rank first, then by points. If nobody escaped, everyone loses.
+Each level at 4, 10, 18, 28, 40 and 54 XP grants one upgrade. Tap your wisp or press U to spend it. Each upgrade has two ranks.
 
-Points: a beacon word 10 plus its letters, lighting a beacon 20, opening the cage 30 per prisoner, stunning the Warden 15, escaping 60, getting caught -15.
+| Upgrade | Effect per rank |
+|---|---|
+| Fleet | Dash recharges 35% faster after the dash ends. |
+| Frost | Ward reaches 1 m farther and its 20-second cooldown drops by 4 seconds. |
+| Shell | Block one catch per floor. A block briefly stuns the Warden and protects you against other Wardens. |
+
+XP, upgrades and score carry between floors and reset on a new match. Your private room view keeps your best score, escape count and four stars across rematches until you leave. Earn stars by chaining three words, rescuing a teammate, escaping without a catch and escaping the last floor of Expedition. Each earned star orbits your wisp.
+
+Score a new charge for 10 plus word length, plus 4 per chain step up to 16 extra. Lighting a beacon adds 20, or 35 for a timed beacon. Earn 30 per rescued prisoner, 15 per successful ward and 60 per floor escaped. A Warden capture costs 15.
 
 ## Controls
 
-- WASD or the arrow keys walk. Enter opens the word box, Enter again says the word and closes the box, Escape closes it. Space dashes a few steps (once every 8 seconds; an orange ring fills around the dash button while it recharges). Tab watches the next player once you're out.
-- On a phone: drag anywhere to walk, tap **Say a word** to type. The view moves up so you stay visible over the keyboard. The dash button is in the bottom right corner.
-- The bar under the game has How to play, and the eye button while you watch.
+| Action | Keyboard | Touch |
+|---|---|---|
+| Walk | WASD or arrows | Drag in the dungeon |
+| Dash | Space | Double chevron |
+| Speak | Enter to open and submit, Escape to close | Say a word, then Say |
+| Map | M | Tap the map |
+| Upgrades | U, then 1–3 | Tap the wisp and an upgrade |
 
 ## Host options
 
 | Option | Values |
 |---|---|
-| Match length | 3 to 10 minutes (6) |
+| Journey | Sprint (default) or Expedition |
+| Match length | 3–10 minutes, default 6 |
 | Warden | Calm, Normal, Relentless |
 | Prompts | Easy, Normal, Hard |
 
-The dungeon grows with the room: 4 by 5 rooms and 3 beacons for up to 3 players, 5 by 6 and 4 to 5 beacons up to 8, 6 by 7 and 6 beacons for more.
+The dungeon ranges from 4 × 5 to 6 × 7 rooms, with 3–6 beacons. A second Warden joins at 9 players and a third at 19.
 
 ## Run it
 
@@ -64,7 +80,7 @@ You need Node 22.12 or newer.
 
 4. In Word Bomb, open a room, pick **App** mode and your application in the room settings, and start the game.
 
-`npm run dev` uploads `client/` again on every save. `npm run preview` opens the client on http://127.0.0.1:8790/ with a stand-in room (no avatars and no match there, so you walk the lobby alone).
+`npm run dev` uploads `client/` again on every save. For local play, run `npm run preview` and open http://127.0.0.1:8790/. Press Start expedition. The SDK preview uses the real movement, rules, timers and Warden hunting with a small English prompt list and hooded stand-in characters. It accepts alphabetic words of three or more letters without dictionary checks. Restart the command after editing the host TypeScript. Preview files stay outside the uploaded client.
 
 ## Test it
 
@@ -73,9 +89,13 @@ npm test
 npm run typecheck
 ```
 
-The tests run whole matches on `@wordbombio/sdk/testing` with a manual clock: words light every beacon and the gate opens, the Warden catches a player and a friend's word frees them, a ward stuns it, refused words, losing to the Warden or the clock, a new dungeon each match, big rooms getting two and three Wardens that split up, and shut doors holding on the process and on a lagged player's own screen. Every generated dungeon is checked for a way from the spawn to each beacon, each lair and the gate, and a shut cage. The Warden is soaked in 40 dungeons and has to find and cage players hiding in rooms in each.
+Tests cover three-floor runs, regroup and timeout, upgrades, echo snares, rematches, cage locks and timed charges. They run whole matches on `@wordbombio/sdk/testing` with a manual clock: words light every beacon and the gate opens, the Warden catches a player and a friend's word frees them, a ward stuns it, refused words, losing to the Warden or the clock, a new dungeon each match, big rooms getting two and three Wardens that split up, and shut doors holding on the process and on a lagged player's own screen. Every generated dungeon is checked for a way from the spawn to each beacon, each lair and the gate, and a shut cage. The Warden is soaked in 40 dungeons and has to find and cage players hiding in rooms in each.
 
 ## How it's built
+
+- **Progression** lives on the host. The client shares thresholds, trap positions and pulse timing via `client/progression.js`. The route graph comes from the same generator that creates walls and doorways. `client/journal.js` draws the map and handles upgrades. `client/charms.js` batches the companion and effects into the existing draw pass.
+- **Low-end rendering** limits the canvas to about 650k pixels on modest devices or after sustained slow frames. This setting skips drifting embers and limits other explorers' dynamic lights to six. Full quality caps at about 1.85M pixels. Both paths keep danger signals, the route and shadow-casting lights.
+- **Audio contributions** must use real recordings or sampled instruments rendered through REAPER. Document the source, license and mix in `client/sounds/SOURCES.json`. The new interactions reuse the existing REAPER renders.
 
 - **The world** (`client/world.js`) has three kinds: `explorer` (your avatar, moved on your screen at once), `warden` (no owner; its `tick` walks toward a target the process picks) and `door` (the gate and the cage door, open or shut, drawn sliding up and down). Doors are solids only while shut: the process keeps a `shut` mask in every walker's own fields, so shared code never looks other entities up.
 - **The Wardens' brains** (`src/dungeon.ts`, `src/nav.ts`) run in the process ten times a second, one per Warden: what it sees (line of sight on a grid, light and distance), what it heard (a noise goes to the nearest Warden that isn't chasing), where to patrol (away from the other Wardens' beats), and a grid path to its target. When the target stands where the grid can't reach, it walks to the closest reachable cell and then straight at them; if it still can't get closer for 2.5 seconds it ignores that player for 6. It catches whoever it touches while chasing, and leaves players inside the cage cell alone.
@@ -97,5 +117,5 @@ The tests run whole matches on `@wordbombio/sdk/testing` with a manual clock: wo
 | `client/audio.js`, `client/sounds/` | The sound player and the sound set |
 | `src/dungeon.ts` | The rules, words, the Warden's brain, scoring and the ending |
 | `src/nav.ts` | Grid paths and line of sight |
-| `preview.js` | The host file for `npm run preview` |
+| `run-preview.js`, `preview.js`, `preview-sdk.js` | Compiler and local host adapter for `npm run preview` |
 | `server.ts` | Connects, makes the prompt pools and hosts the mode |

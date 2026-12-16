@@ -32,15 +32,18 @@ export default {
   kinds: {
     explorer: {
       fields: { mode: "u8", talk: "flag" },
-      own: { shut: "u8", face: "angle", ...moveFields() },
+      own: { fleet: "u8", slow: "flag", shut: "u8", face: "angle", ...moveFields() },
       step(me, input, w) {
         me.talk = input.talk ? 1 : 0;
         const d = levelOf(w.data);
         if (!d) return;
         const move = input.move;
         if (move.x || move.y) me.face = w.kit.atan2(move.x, move.y);
+        if (me.dash > 1 && me.dash <= DASH_COOLDOWN - DASH_TICKS && me.fleet) {
+          me.dash = Math.max(1, me.dash - me.fleet * 0.35);
+        }
         walk(me, move, w, {
-          speed: SPEED,
+          speed: SPEED * (me.slow ? 0.55 : 1),
           dash: input.dash && me.mode === 0,
           face: me.face,
           dashSpeed: DASH_SPEED,

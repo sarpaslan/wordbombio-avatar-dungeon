@@ -34,12 +34,14 @@ export interface Prop {
 }
 
 export interface LevelKey {
+  floor?: number;
   seed: number;
   players: number;
   id: number;
 }
 
 export interface Level {
+  floor: number;
   v: number;
   seed: number;
   players: number;
@@ -59,6 +61,7 @@ export interface Level {
   beacons: { x: number; z: number }[];
   torches: Torch[];
   props: Prop[];
+  routes: number[][];
   kinds: string[];
   spawn: { x: number; z: number };
   lairs: { x: number; z: number }[];
@@ -88,7 +91,7 @@ export declare function random(seed: number): () => number;
 export declare function gridFor(players: number): { cols: number; rows: number };
 export declare function beaconsFor(players: number): { count: number; need: number };
 export declare function wardensFor(players: number): number;
-export declare function makeLevel(options: { seed: number; players: number; id?: number }): Level;
+export declare function makeLevel(options: { seed: number; players: number; id?: number; floor?: number }): Level;
 export declare function levelOf(data: LevelKey | undefined): Level | undefined;
 export declare function footprint(prop: Prop): { x0: number; x1: number; z0: number; z1: number };
 export declare function cellOf(level: Level, x: number, z: number): number;
