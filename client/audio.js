@@ -75,25 +75,17 @@ export class Sound {
     this.ctx.addEventListener("statechange", () => {
       if (this.ctx.state === "running") for (const name of this.wbLoops) this.wb.playLoop(name);
     });
-    for (const name of FILES) {
-      fetch(`sounds/${name}.mp3`)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-        .then((b) => this.ctx.decodeAudioData(b))
-        .then((buf) => {
-          this.buffers.set(name, buf);
-          if (LOOPS.includes(name) && this.awake) this.startLoop(name);
-        })
-        .catch(() => {});
-    }
     const wake = () => {
       if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
       if (!this.awake) {
         this.awake = true;
+        this.preload();
         for (const name of LOOPS) this.startLoop(name);
       }
     };
     for (const type of ["pointerdown", "keydown", "touchend", "mousedown"]) addEventListener(type, wake, { capture: true, passive: true });
     wb.on("volume", () => {
+      if (this.awake) this.preload();
       if (this.master) this.master.gain.setTargetAtTime(this.volume(), this.ctx.currentTime, 0.05);
     });
     document.addEventListener("visibilitychange", () => {
@@ -101,6 +93,21 @@ export class Sound {
       if (document.hidden) this.ctx.suspend().catch(() => {});
       else if (this.awake) this.ctx.resume().catch(() => {});
     });
+  }
+
+  preload() {
+    if (this.loading || !this.volume()) return;
+    this.loading = true;
+    for (const name of FILES) {
+      fetch(`sounds/${name}.mp3`, { priority: "low" })
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((b) => this.ctx.decodeAudioData(b))
+        .then((buf) => {
+          this.buffers.set(name, buf);
+          if (LOOPS.includes(name)) this.startLoop(name);
+        })
+        .catch(() => {});
+    }
   }
 
   volume() {

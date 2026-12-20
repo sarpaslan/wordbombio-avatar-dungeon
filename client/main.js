@@ -1,4 +1,3 @@
-import { createAvatars } from "@wordbombio/avatar-toolkit";
 import def, { ASLEEP, CAGED, CHASE, DASH_COOLDOWN, ESCAPED, FEAST, FREE, STUNNED } from "./world.js";
 import { BEACON_REACH, CAGE_REACH, CAGE_DOOR, GATE, levelOf } from "./level.js";
 import { buildFlameBall } from "./mesh.js";
@@ -354,28 +353,31 @@ async function main() {
     return;
   }
   const renderer = new Renderer(gl);
-  const textures = renderer.textures(new URL("textures.webp", import.meta.url));
+  void renderer.textures().catch((e) => console.warn(e));
   const sound = new Sound(wb);
   const charms = new Charms(renderer);
 
   await wb.ready;
-  const world = await wb.world(def);
+  const worldReady = wb.world(def);
+  let avatars = null;
+  let monsters = false;
+  if (wb.app?.id !== "preview") {
+    void import("@wordbombio/avatar-toolkit").then(({ createAvatars }) => createAvatars(gl)).then((kit) => {
+      kit.plates(true);
+      const steps = ["step_a", "step_b"];
+      kit.footsteps(wb.me?.sid ?? null, (s) => {
+        if (sound.has(steps[s.foot])) sound.play(steps[s.foot], { volume: s.volume * 1.6, rate: s.rate });
+        else sound.wbSound("study_step", { volume: s.volume, rate: s.rate });
+      });
+      avatars = kit;
+      if (kit.costumes.includes("monster")) {
+        return kit.preload("monster").then(() => { monsters = true; });
+      }
+    }).catch((e) => console.warn(e));
+  }
+  const world = await worldReady;
   const journal = new Journal(wb);
   world.input.bind(canvas, { keys: { talk: [], dash: ["Space"] } });
-  let avatars = null;
-  try {
-    if (wb.app?.id !== "preview") avatars = await createAvatars(gl);
-    avatars?.plates(true);
-  } catch (e) {
-    console.warn(e);
-  }
-  const steps = ["step_a", "step_b"];
-  if (avatars) {
-    avatars.footsteps(wb.me?.sid ?? null, (s) => {
-      if (sound.has(steps[s.foot])) sound.play(steps[s.foot], { volume: s.volume * 1.6, rate: s.rate });
-      else sound.wbSound("study_step", { volume: s.volume, rate: s.rate });
-    });
-  }
   let watch = "";
   let watching = false;
   const watchable = (e) => e.kind === "explorer" && !!e.owner && e.fields.mode === FREE && e.owner !== wb.me?.sid;
@@ -658,7 +660,6 @@ async function main() {
   const opens = [0, 0];
   const wardens = new Map();
   const wardensHere = new Set();
-  const monsters = !!avatars?.costumes.includes("monster");
   const fr = { time: 0, torch: 1, cut: false, cutX: 0, cutZ: 0, avatars: null, danger: 0, flash: 0, ambient: 0.05, fade: 1 };
   let lite = modest;
   let slowFrames = 0;
@@ -723,7 +724,10 @@ async function main() {
     if (!v) {
       v = { mode: m, asleep, since: now, woke: -1e9, steps: -1, walked: 0, foot: 0, step: 0, lx: e.x, lz: e.z };
       wardens.set(id, v);
-      if (monsters) avatars.add(id, "", "", { costume: "monster" });
+    }
+    if (monsters && !v.dressed) {
+      avatars.add(id, "", "", { costume: "monster" });
+      v.dressed = true;
     }
     if (m !== v.mode) {
       v.mode = m;
@@ -947,7 +951,7 @@ async function main() {
     const threat = mine && myMode === FREE && wardenDist < 99 ? Math.max(0, Math.min(1, (10 - wardenDist) / 7)) * (chased ? 1 : 0.55) : 0;
     danger += (threat - danger) * Math.min(1, dt * 3);
     flash = Math.max(0, flash - dt * 1.2);
-    fade = Math.min(1, fade + dt * 1.3);
+    fade = Math.min(1, fade + dt * 2.6);
 
     fr.time = time;
     fr.torch = torch;
@@ -1067,7 +1071,7 @@ async function main() {
     if (dashEl.hidden === dashOn) dashEl.hidden = !dashOn;
   };
 
-  await textures.catch((e) => console.warn(e));
+  await renderer.ready();
   requestAnimationFrame(frame);
 }
 

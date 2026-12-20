@@ -148,21 +148,54 @@ function compile(gl, vs, fs) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
     return s;
   };
   const p = gl.createProgram();
-  gl.attachShader(p, shader(gl.VERTEX_SHADER, vs));
-  gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+  const shaders = [shader(gl.VERTEX_SHADER, vs), shader(gl.FRAGMENT_SHADER, fs)];
+  for (const s of shaders) gl.attachShader(p, s);
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? "program");
-  const u = {};
+  return { p, shaders, u: {} };
+}
+
+function reflect(gl, { p, shaders, u }) {
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error([gl.getProgramInfoLog(p), ...shaders.map((s) => gl.getShaderInfoLog(s))].join(" "));
+  }
+  for (const s of shaders) gl.deleteShader(s);
   const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) {
     const info = gl.getActiveUniform(p, i);
     u[info.name] = gl.getUniformLocation(p, info.name);
   }
-  return { p, u };
+}
+
+async function generateSurfaces() {
+  let worker;
+  let timer;
+  try {
+    worker = new Worker(new URL("textures.js", import.meta.url));
+    return await new Promise((resolve, reject) => {
+      timer = setTimeout(reject, 3000);
+      worker.onerror = reject;
+      worker.onmessage = ({ data }) => {
+        if (data instanceof Uint8Array && data.length === TEX * TEX * LAYERS * 4) resolve(data);
+        else reject();
+      };
+    });
+  } finally {
+    clearTimeout(timer);
+    worker?.terminate();
+  }
+}
+
+async function surfacePixels() {
+  try {
+    return await generateSurfaces();
+  } catch {
+    const res = await fetch(new URL("textures.webp", import.meta.url));
+    if (!res.ok) throw new Error(`textures ${res.status}`);
+    return createImageBitmap(await res.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  }
 }
 
 function sceneVao(gl, data, usage = gl.STATIC_DRAW) {
@@ -338,10 +371,17 @@ export class Renderer {
     this.scene = compile(gl, SCENE_VS, SCENE_FS);
     this.light = compile(gl, LIGHT_VS, LIGHT_FS);
     this.post = compile(gl, POST_VS, POST_FS);
+    this.programs = [this.scene, this.light, this.post];
+    this.parallel = gl.getExtension("KHR_parallel_shader_compile");
+    this.linkUntil = performance.now() + 1500;
     this.emptyVao = gl.createVertexArray();
     this.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([90, 86, 80, 255]));
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, LAYERS, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([
+      122, 115, 108, 255, 102, 95, 88, 255, 108, 73, 43, 255, 97, 94, 97, 255,
+      65, 63, 62, 255, 171, 171, 171, 255, 165, 160, 153, 255, 104, 110, 112, 255,
+    ]));
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
     this.flame = buildFlameBall();
     this.fxData = new Float32Array(FX_MAX * STRIDE);
@@ -367,14 +407,21 @@ export class Renderer {
     for (let i = 0; i < LIGHT_CACHE; i++) this.cache.push({ x: NaN, z: 0, kind: "", scale: 0, level: null, len: 0, data: new Float32Array(LIGHT_ONE) });
   }
 
-  async textures(url) {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`textures ${res.status}`);
-    const image = await createImageBitmap(await res.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  async ready() {
+    const gl = this.gl;
+    while (this.parallel && performance.now() < this.linkUntil && this.programs.some(({ p }) => !gl.getProgramParameter(p, this.parallel.COMPLETION_STATUS_KHR))) {
+      await new Promise(requestAnimationFrame);
+    }
+    for (const program of this.programs) reflect(gl, program);
+    this.programs = null;
+  }
+
+  async textures() {
+    const image = await surfacePixels();
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
     gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, TEX, TEX, LAYERS, 0, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    image.close();
+    image.close?.();
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
