@@ -1,6 +1,6 @@
 # Avatar Dungeon
 
-A co-op Word Bomb dungeon crawler for 1–32 players. Explore a seeded maze as your room avatar, speak words to power beacons and get through the north gate before the Warden catches everyone.
+A co-op Word Bomb dungeon crawler for 1 to 32 players. Explore a seeded maze as your room avatar, speak words to power beacons and get through the north gate before the Warden catches everyone.
 
 ## Choose a journey
 
@@ -50,18 +50,18 @@ The application's Word Bomb profile ranks players by **Total escapes**, one list
 | Walk | WASD or arrows | Drag in the dungeon |
 | Dash | Space | Double chevron |
 | Speak | Enter to open and submit, Escape to close | Say a word, then Say |
-| Upgrades | U, then 1–3 | Tap your level and an upgrade |
+| Upgrades | U, then 1 to 3 | Tap your level and an upgrade |
 
 ## Host options
 
 | Option | Values |
 |---|---|
 | Journey | Sprint (default) or Expedition |
-| Match length | 3–10 minutes, default 6 |
+| Match length | 3 to 10 minutes, default 6 |
 | Warden | Calm, Normal, Relentless |
 | Prompts | Easy, Normal, Hard |
 
-The dungeon ranges from 4 × 5 to 6 × 7 rooms, with 3–6 beacons. A second Warden joins at 9 players and a third at 19.
+The dungeon ranges from 4 × 5 to 6 × 7 rooms, with 3 to 6 beacons. A second Warden joins at 9 players and a third at 19.
 
 ## Run it
 
