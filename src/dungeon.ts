@@ -3,6 +3,7 @@ import type { Ent } from "@wordbombio/sdk/world";
 import { ASLEEP, CAGED, CHASE, ESCAPED, FEAST, FREE, HUNT, PATROL, STUNNED } from "../client/world.js";
 import { BEACON_REACH, CAGE_DOOR, CAGE_REACH, GATE, RADIUS, WARD_REACH, WARDEN_R, beaconsFor, levelOf, type Level, type LevelKey } from "../client/level.js";
 import { LOCK_WORDS, TRAP_RADIUS, pulse, trapsFor, unspent, type Site } from "../client/progression.js";
+import type { Journey } from "./boards.js";
 import { Nav } from "./nav.js";
 
 export const options = {
@@ -205,7 +206,12 @@ export function cageSpot(level: Level, n: number): Spot {
   return { x: level.cage.x + Math.cos(a) * r, z: level.cage.z + Math.sin(a) * r };
 }
 
-export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math.random() * 2 ** 31), rand: () => number = Math.random) {
+export function dungeon(
+  pools: Pools,
+  seed: () => number = () => Math.floor(Math.random() * 2 ** 31),
+  rand: () => number = Math.random,
+  escaped: (players: HostedPlayer[], journey: Journey) => void = () => {},
+) {
   return (game: Game): void => {
     const world = game.world;
     if (!game.resumed || !game.started) game.state = fresh();
@@ -385,9 +391,12 @@ export function dungeon(pools: Pools, seed: () => number = () => Math.floor(Math
         });
       const scores: Record<string, number> = {};
       for (const sid of ranked) scores[sid] = s.people[sid].score;
-      const escaped = s.floor === s.floors && ranked.some((sid) => s.people[sid].s === ESCAPED);
-      const ending = !ranked.length ? game.abort() : escaped ? game.end({ ranking: ranked, scores }) : game.end({ ranking: ranked, outcome: "loss", scores });
-      ending.catch((e) => {
+      const out = s.floor === s.floors ? seated().filter((p) => s.people[p.sid]?.s === ESCAPED) : [];
+      const journey: Journey = s.floors === 3 ? "expedition" : "sprint";
+      const ending = !ranked.length ? game.abort() : out.length ? game.end({ ranking: ranked, scores }) : game.end({ ranking: ranked, outcome: "loss", scores });
+      ending.then(() => {
+        if (out.length) escaped(out, journey);
+      }).catch((e) => {
         if (!signal.aborted && e instanceof WordBombError && PASSING.has(e.code)) game.after(3_000, finish);
       });
     };

@@ -39,6 +39,10 @@ XP, upgrades and score carry between floors and reset on a new match. Your priva
 
 Score a new charge for 10 plus word length, plus 4 per chain step up to 16 extra. Lighting a beacon adds 20, or 35 for a timed beacon. Earn 30 per rescued prisoner, 15 per successful ward and 60 per floor escaped. A Warden capture costs 15.
 
+## Leaderboard
+
+The application's Word Bomb profile ranks players by **Total escapes**, one list for Sprint and one for Expedition. Everyone who got out of the last floor and is still in the room when the results show gets one escape, whatever the other host settings. Lost and stopped matches count for nobody, and guests aren't listed.
+
 ## Controls
 
 | Action | Keyboard | Touch |
@@ -88,7 +92,7 @@ npm test
 npm run typecheck
 ```
 
-Tests cover three-floor runs, regroup and timeout, upgrades, echo snares, rematches, cage locks and timed charges. They run whole matches on `@wordbombio/sdk/testing` with a manual clock: words light every beacon and the gate opens, the Warden catches a player and a friend's word frees them, a ward stuns it, refused words, losing to the Warden or the clock, a new dungeon each match, big rooms getting two and three Wardens that split up, and shut doors holding on the process and on a lagged player's own screen. Every generated dungeon is checked for a way from the spawn to each beacon, each lair and the gate, and a shut cage. The Warden is soaked in 40 dungeons and has to find and cage players hiding in rooms in each.
+Tests cover three-floor runs, regroup and timeout, upgrades, echo snares, rematches, cage locks and timed charges. They run whole matches on `@wordbombio/sdk/testing` with a manual clock: words light every beacon and the gate opens, the Warden catches a player and a friend's word frees them, a ward stuns it, refused words, losing to the Warden or the clock, a new dungeon each match, big rooms getting two and three Wardens that split up, shut doors holding on the process and on a lagged player's own screen, and escapes counting once and only in won matches. Every generated dungeon is checked for a way from the spawn to each beacon, each lair and the gate, and a shut cage. The Warden is soaked in 40 dungeons and has to find and cage players hiding in rooms in each.
 
 ## How it's built
 
@@ -117,5 +121,6 @@ Tests cover three-floor runs, regroup and timeout, upgrades, echo snares, rematc
 | `client/audio.js`, `client/sounds/` | The sound player and the sound set |
 | `src/dungeon.ts` | The rules, words, the Warden's brain, scoring and the ending |
 | `src/nav.ts` | Grid paths and line of sight |
+| `src/boards.ts` | The leaderboard and what a won match adds to it |
 | `run-preview.js`, `preview.js`, `preview-sdk.js` | Compiler and local host adapter for `npm run preview` |
-| `server.ts` | Connects, makes the prompt pools and hosts the mode |
+| `server.ts` | Connects, makes the prompt pools, hosts the mode and sets up the leaderboard |

@@ -3,18 +3,19 @@ import assert from "node:assert/strict";
 import { createTestGame, createTestWords } from "@wordbombio/sdk/testing";
 import def, { CAGED, CHASE, ESCAPED, FREE, STUNNED } from "../client/world.js";
 import { CAGE_DOOR, GATE, inCage, levelOf } from "../client/level.js";
+import { boards, countEscapes } from "../src/boards.js";
 import { END_MS, dungeon, options, type Game, type Pools } from "../src/dungeon.js";
 
 type Values = { journey?: "sprint" | "expedition"; minutes?: number; warden?: "calm" | "normal" | "relentless"; prompts?: "easy" | "normal" | "hard" };
 
-function open(names: string[], values: Values = {}) {
+function open(names: string[], values: Values = {}, escaped?: ReturnType<typeof countEscapes>) {
   const words = createTestWords();
   const pools: Pools = {
     easy: words.pool({ difficulty: [0, 0.3], length: [2, 3] }),
     normal: words.pool({ difficulty: [0.3, 0.6] }),
     hard: words.pool({ difficulty: [0.6, 0.9] }),
   };
-  const t = createTestGame(dungeon(pools, () => 7), {
+  const t = createTestGame(dungeon(pools, () => 7, undefined, escaped), {
     world: def,
     words,
     players: names.map((name) => ({ name })),
@@ -473,4 +474,76 @@ test("a beacon word does not waste a matching ward when no Warden is awake", asy
   assert.equal(g.state.beacons[0].have, 1);
   assert.equal(g.view("s1").wardAt, 0);
   assert.deepEqual(t.errors, []);
+});
+
+function scoreboard() {
+  const saved: string[] = [];
+  const count = countEscapes({
+    submit: async (board, player, value, { variant } = {}) => {
+      assert.ok(boards.find((b) => b.id === board)?.variants?.some((v) => v.id === variant), `${board} has ${variant}`);
+      saved.push(`${typeof player === "string" ? player : player.userId} ${variant} ${value}`);
+      return "saved";
+    },
+  });
+  return { saved, count };
+}
+
+test("an escape counts once for each player who got out, when the results show", async () => {
+  const { saved, count } = scoreboard();
+  const t = open(["Ann", "Bob", "Cem"], {}, count);
+  for (let run = 1; run <= 2; run++) {
+    await begin(t);
+    const g = game(t);
+    g.state.wakeAt = t.now() + 600_000;
+    chargeAll(t);
+    for (const sid of ["s1", "s2"]) move(t, sid, level(t).exit.x, level(t).exit.line - 1);
+    t.advance(200);
+    g.state.endsAt = t.now() + 100;
+    t.advance(200);
+    assert.ok(t.events.some((e) => e.name === "over"));
+    assert.equal(saved.length, (run - 1) * 2, "nothing is saved before the match ends");
+    t.advance(END_MS);
+    await t.settle();
+    assert.equal(saved.length, run * 2);
+  }
+  assert.deepEqual(saved.slice(2), ["u1 sprint 1", "u2 sprint 1"]);
+  assert.deepEqual(t.errors, []);
+});
+
+test("an expedition counts on its last floor only, and a loss or a stopped match never does", async () => {
+  const { saved, count } = scoreboard();
+  const leave = (t: T) => {
+    chargeAll(t);
+    move(t, "s1", level(t).exit.x, level(t).exit.line - 1);
+    t.advance(300);
+  };
+
+  const lost = open(["Ann", "Bob"], { journey: "expedition" }, count);
+  await begin(lost);
+  leave(lost);
+  assert.equal(game(lost).state.people.s1.s, ESCAPED);
+  game(lost).state.endsAt = lost.now() + 100;
+  lost.advance(END_MS + 300);
+  await lost.settle();
+  assert.ok(lost.result && lost.result !== "aborted");
+  assert.equal(lost.result.outcome, "loss");
+
+  const stopped = open(["Ann"], {}, count);
+  await begin(stopped);
+  leave(stopped);
+  assert.ok(stopped.events.some((e) => e.name === "over"));
+  stopped.stop();
+  stopped.advance(END_MS + 5_000);
+  await stopped.settle();
+  assert.deepEqual(saved, []);
+
+  const won = open(["Ann"], { journey: "expedition" }, count);
+  await begin(won);
+  for (let floor = 1; floor <= 3; floor++) {
+    assert.deepEqual(saved, []);
+    leave(won);
+  }
+  won.advance(END_MS);
+  await won.settle();
+  assert.deepEqual(saved, ["u1 expedition 1"]);
 });
