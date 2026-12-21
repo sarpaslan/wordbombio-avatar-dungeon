@@ -13,6 +13,5 @@ for (const name of ["nav", "dungeon"]) {
 }
 
 const cli = fileURLToPath(new URL("dist/cli.js", import.meta.resolve("@wordbombio/sdk/package.json")));
-const toolkit = fileURLToPath(new URL(".", import.meta.resolve("@wordbombio/avatar-toolkit")));
-const child = spawn(process.execPath, [cli, "preview", "client", "--host", "preview.js", "--file", "avatar-toolkit=" + toolkit, ...process.argv.slice(2)], { stdio: "inherit" });
+const child = spawn(process.execPath, [cli, "preview", "client", "--host", "preview.js", "--file", "avatar-toolkit=@wordbombio/avatar-toolkit/dist/client", ...process.argv.slice(2)], { stdio: "inherit" });
 child.on("exit", (code) => { process.exitCode = code ?? 1; });
