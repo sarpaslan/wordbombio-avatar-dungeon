@@ -31,6 +31,7 @@ export default {
   cues: ["dash"],
   kinds: {
     explorer: {
+      speed: DASH_SPEED,
       fields: { mode: "u8", talk: "flag" },
       own: { fleet: "u8", slow: "flag", shut: "u8", face: "angle", ...moveFields() },
       step(me, input, w) {
@@ -57,6 +58,7 @@ export default {
       },
     },
     warden: {
+      speed: 7,
       fields: { mode: "u8" },
       own: { tx: "num", tz: "num", spd: "num", shut: "u8", vx: "num", vz: "num" },
       tick(me, w) {

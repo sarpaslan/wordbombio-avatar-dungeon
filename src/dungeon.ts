@@ -2,7 +2,7 @@ import { WordBombError, solves, type HostedGame, type HostedPlayer, type Syllabl
 import type { Ent } from "@wordbombio/sdk/world";
 import { ASLEEP, CAGED, CHASE, ESCAPED, FEAST, FREE, HUNT, PATROL, STUNNED } from "../client/world.js";
 import { BEACON_REACH, CAGE_DOOR, CAGE_REACH, GATE, RADIUS, WARD_REACH, WARDEN_R, beaconsFor, levelOf, type Level, type LevelKey } from "../client/level.js";
-import { LOCK_WORDS, TRAP_RADIUS, pulse, trapsFor, unspent, type Site } from "../client/progression.js";
+import { FLOORS, LOCK_WORDS, TRAP_RADIUS, pulse, trapsFor, unspent, type Site } from "../client/progression.js";
 import type { Journey } from "./boards.js";
 import { Nav } from "./nav.js";
 
@@ -109,6 +109,7 @@ export const PACE: Record<"calm" | "normal" | "relentless", number> = { calm: 0.
 export const POINTS = { letter: 1, word: 10, light: 20, rescue: 30, ward: 15, escape: 60, caught: -15 };
 
 const BRAIN_MS = 100;
+const NOTE_MS = 1000;
 const PASSING = new Set(["GAME_SERVER_DOWN", "RATE_LIMITED", "TIMEOUT"]);
 const EASIER: Record<Difficulty, Difficulty> = { easy: "easy", normal: "easy", hard: "normal" };
 
@@ -402,6 +403,21 @@ export function dungeon(
     };
 
     let ending = false;
+    let noted = "";
+
+    const note = () => {
+      const s = state();
+      const lit = s.beacons.filter((b) => b.lit).length;
+      const out = Object.values(s.people).filter((p) => p.s === ESCAPED).length;
+      const now = `${s.floor} ${lit} ${out}`;
+      if (now === noted) return;
+      noted = now;
+      game.details = [
+        ...(s.floors > 1 ? [{ label: "Floor reached", value: `${s.floor} ${FLOORS[s.floor - 1]}` }] : []),
+        { label: "Beacons lit", value: `${lit} of ${s.beacons.length}` },
+        ...(s.floor === s.floors ? [{ label: "Escaped", value: out }] : []),
+      ];
+    };
 
     const setMode = (e: Ent, mode: number) => {
       if (e.mode !== mode) world.set(e, { mode });
@@ -762,6 +778,8 @@ export function dungeon(
       brains.clear();
       scheduleWake();
       game.every(BRAIN_MS, tick);
+      noted = "";
+      game.every(NOTE_MS, note);
       fill();
       void ready().then(() => {
         if (game.started) fill();

@@ -34,7 +34,7 @@ const BOO_MS = 1100;
 const WARDEN_EYES = [1.6, 0.16, 0.06];
 const TOP_M = 72;
 const BOTTOM_M = 132;
-const HELP = "Walk with WASD, arrows or drag. Follow the gold arrows. Stand near a beacon and press Enter or tap Say a word. Use its letters in a new word. Timed beacons lose a charge if you wait too long. Chain words within 9 seconds and use 6+ letters for extra XP. Tap your level or press U for upgrades.\n\nDash with Space. Gold circles turn red and snare you. A ward word stuns nearby Wardens. From outside the cage, solve its letters to rescue everyone. Prisoners can also solve three locks together once per floor while a teammate is free. Walk out quickly!\n\nLeave north once all beacons glow. In Expedition the first escape starts a 12-second countdown to regroup, then everyone descends. Beat the last floor before time runs out. Tab cycles teammates while watching.";
+const HELP = "Walk with WASD, arrows or drag. Dash with Space. Near a beacon, press Enter or tap Say a word and use its letters. Gold circles turn red and snare you. A ward word stuns nearby Wardens. Solve the cage letters from outside to rescue friends. Leave north once all beacons glow. Press U for upgrades.";
 
 const flame = buildFlameBall();
 const pt = new Float32Array(3);
@@ -80,7 +80,7 @@ function drawStick(stick) {
 function buttons(watchNext) {
   let watching = false;
   const help = { id: "help", label: "How to play", icon: "?", onClick: () => wb.alert({ title: "How to play", text: HELP }) };
-  const watch = { id: "watch", label: "Watch the next player", icon: "\u{1F441}", onClick: () => watchNext() };
+  const watch = { id: "watch", label: "Watch the next player", icon: "\u{1F441}", key: "Tab", onClick: () => watchNext() };
   const put = () => wb.setButtons(watching ? [watch, help] : [help]);
   put();
   return (on) => {
@@ -438,11 +438,6 @@ async function main() {
   };
   addEventListener("keydown", (e) => {
     if (typing || document.activeElement === input) return;
-    if (e.key === "Tab" && watching) {
-      e.preventDefault();
-      if (!e.repeat) watchNext();
-      return;
-    }
     if (e.key !== "Enter" || e.repeat || e.target instanceof HTMLButtonElement) return;
     e.preventDefault();
     openEntry();

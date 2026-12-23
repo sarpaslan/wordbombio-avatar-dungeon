@@ -96,6 +96,7 @@ test("words light every beacon, the gate opens, and the ones who walk out rank f
   assert.equal(held, null, "the match holds a moment on the ending");
   t.advance(END_MS);
   await t.settle();
+  assert.deepEqual(t.game.details, [{ label: "Beacons lit", value: "3 of 3" }, { label: "Escaped", value: 2 }]);
   assert.deepEqual(t.events.filter((e) => e.name === "escaped").map((e) => (e.data as { sid: string }).sid), ["s1", "s2"]);
   assert.ok(t.result && t.result !== "aborted", "the match ended");
   assert.deepEqual([...t.result.ranking], ["s1", "s2"]);
@@ -120,7 +121,20 @@ test("the Warden catches a player it sees, and a friend's word at the cage sets 
   }
   assert.ok(chased, "the Warden gave chase");
   assert.equal(g.state.people.s1.s, CAGED, "Ann is caught");
-  t.advance(300);
+  let last: { x: number; z: number } | undefined;
+  let longest = 0;
+  let jumps = 0;
+  for (let ms = 0; ms < 600; ms += 10) {
+    t.advance(10);
+    const drawn = [...t.client("s2").world.entities].find((e) => e.owner === "s1");
+    if (drawn && last) {
+      const step = Math.hypot(drawn.x - last.x, drawn.z - last.z);
+      if (step > 0.3) jumps++;
+      longest = Math.max(longest, step);
+    }
+    last = drawn && { x: drawn.x, z: drawn.z };
+  }
+  assert.ok(jumps === 1 && longest > 4, "Bob sees Ann land in the cage at once, not slide through the walls");
   const ann = explorer(t, "s1");
   assert.ok(inCage(lv, ann.x, ann.z), "Ann is in the cage");
   const seen = t.client("s1").world.mine;
