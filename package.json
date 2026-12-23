@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@wordbombio/avatar-toolkit": "^0.1.1",
-    "@wordbombio/sdk": "^5.7.1",
+    "@wordbombio/sdk": "^5.12.0",
     "tsx": "^4.19.2"
   },
   "devDependencies": {
