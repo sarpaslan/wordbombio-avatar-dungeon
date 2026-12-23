@@ -352,7 +352,7 @@ async function main() {
     hud.say("Avatar Dungeon needs WebGL2", "red", 1e9);
     return;
   }
-  const renderer = new Renderer(gl);
+  let renderer = new Renderer(gl);
   void renderer.textures().catch((e) => console.warn(e));
   const sound = new Sound(wb);
   const charms = new Charms(renderer);
@@ -361,7 +361,9 @@ async function main() {
   const worldReady = wb.world(def);
   let avatars = null;
   let monsters = false;
-  if (wb.app?.id !== "preview") {
+  let lost = false;
+  const dress = () => {
+    if (wb.app?.id === "preview") return;
     void import("@wordbombio/avatar-toolkit").then(({ createAvatars }) => createAvatars(gl)).then((kit) => {
       kit.plates(true);
       const steps = ["step_a", "step_b"];
@@ -371,10 +373,11 @@ async function main() {
       });
       avatars = kit;
       if (kit.costumes.includes("monster")) {
-        return kit.preload("monster").then(() => { monsters = true; });
+        return kit.preload("monster").then(() => { monsters = avatars === kit; });
       }
     }).catch((e) => console.warn(e));
-  }
+  };
+  dress();
   const world = await worldReady;
   const journal = new Journal(wb);
   world.input.bind(canvas, { keys: { talk: [], dash: ["Space"] } });
@@ -658,6 +661,24 @@ async function main() {
   const fr = { time: 0, torch: 1, cut: false, cutX: 0, cutZ: 0, avatars: null, danger: 0, flash: 0, ambient: 0.05, fade: 1 };
   let lite = modest;
   let slowFrames = 0;
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    lost = true;
+  });
+  canvas.addEventListener("webglcontextrestored", async () => {
+    avatars?.dispose();
+    avatars = null;
+    monsters = false;
+    shown.clear();
+    for (const v of wardens.values()) v.dressed = false;
+    renderer = new Renderer(gl);
+    charms.renderer = renderer;
+    void renderer.textures().catch((e) => console.warn(e));
+    dress();
+    await renderer.ready();
+    levelRef = null;
+    lost = false;
+  });
   const DRIPS = ["drip_a", "drip_b", "drip_c"];
 
   const edge = (x, z, cls) => {
@@ -768,6 +789,7 @@ async function main() {
 
   const frame = (now) => {
     requestAnimationFrame(frame);
+    if (lost) return;
     const dt = last ? Math.min(100, now - last) / 1000 : 0.016;
     last = now;
     const time = now / 1000;
