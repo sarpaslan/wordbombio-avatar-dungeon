@@ -272,7 +272,7 @@ test("a match nobody plays in ends on its own", async () => {
   t.change("s1", { spectating: true });
   t.change("s2", { spectating: true });
   t.advance(7_000);
-  assert.ok(t.events.some((e) => e.name === "over"), "the empty match ends");
+  assert.equal(t.game.started, false, "the empty match ends");
 });
 
 test("caught players and spawning players each get their own spot", () => {
