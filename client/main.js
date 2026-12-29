@@ -128,10 +128,11 @@ const promptOf = (p, lang) => (p ? p[lang] || Object.values(p).find(Boolean) || 
 function tilesOf(prompt, cls = "") {
   const box = document.createElement("div");
   box.className = "tiles";
-  for (const ch of prompt) {
+  box.dir = "auto";
+  for (const letter of wb.letters(prompt)) {
     const t = document.createElement("div");
     t.className = `tile ${cls}`;
-    t.textContent = ch;
+    t.textContent = letter;
     box.append(t);
   }
   return box;
@@ -244,7 +245,7 @@ class Hud {
 
   showSaid(word) {
     this.saidState = "wait";
-    this.said.replaceChildren(tilesOf(word.toUpperCase(), "said"));
+    this.said.replaceChildren(tilesOf(wb.spell(word) || word, "said"));
     this.said.className = "on";
     clearTimeout(this.saidTimer);
     this.saidTimer = setTimeout(() => this.hideSaid(), 1800);
@@ -425,6 +426,7 @@ async function main() {
     if (!canSpeak()) return;
     journal.close();
     input.placeholder = meMode() === CAGED ? "Unlock the cage" : "Type a word";
+    input.lang = wb.language;
     entry.classList.add("on");
     input.focus();
     typing = true;
@@ -641,7 +643,7 @@ async function main() {
       pips.append(p);
     }
     if (st.volatile) pips.classList.add("timed");
-    return [tilesOf(promptOf(st.p, lang).toUpperCase(), "ghost"), pips];
+    return [tilesOf(promptOf(st.p, lang), "ghost"), pips];
   };
   const fillCage = (cage, lang) => [tilesOf(promptOf(cage.p, lang), "blood")];
 
@@ -1085,7 +1087,7 @@ async function main() {
       if (watched) hud.whisper(`Watching ${name(watched)}`);
     }
     const wardOn = live && !!mine && myMode === FREE && !over;
-    hud.setWard(wardOn, wardOn ? promptOf(s.ward?.p, wb.language).toUpperCase() : "", wb.view?.wardAt ?? 0, wb.now());
+    hud.setWard(wardOn, wardOn ? promptOf(s.ward?.p, wb.language) : "", wb.view?.wardAt ?? 0, wb.now());
     speak.classList.toggle("on", canSpeak() && !typing);
     if (!canSpeak() && typing) closeEntry();
     const dashOn = !!mine && myMode === FREE && !over && !typing;

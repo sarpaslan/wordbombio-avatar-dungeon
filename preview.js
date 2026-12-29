@@ -6,7 +6,7 @@ export default (world, wb) => {
   const views = new Map();
   const timers = [];
   const me = wb.me;
-  const prompts = ["an", "ar", "st", "on", "in", "at", "ea", "en", "or", "er", "re", "it", "ou", "le"];
+  const prompts = ["AN", "AR", "ST", "ON", "IN", "AT", "EA", "EN", "OR", "ER", "RE", "IT", "OU", "LE"];
   let index = 0;
   const pool = {
     ready: async () => {},
@@ -49,7 +49,10 @@ export default (world, wb) => {
   };
   Object.defineProperty(wb, "state", { get: () => game.state });
   wb.view = game.view(me.sid);
-  wb.submit = (word) => listeners.get("submit")({ player: me, word: word.toLowerCase(), valid: /^[a-z]{3,}$/i.test(word) });
+  wb.submit = (typed) => {
+    const word = wb.spell(typed);
+    listeners.get("submit")({ player: me, word, valid: /^[A-Z]{3,}$/.test(word) });
+  };
   wb.send = (name, data) => listeners.get("input")({ player: me, name, data });
   dungeon({ easy: pool, normal: pool, hard: pool })(game);
   for (const player of wb.players) listeners.get("join")({ player });

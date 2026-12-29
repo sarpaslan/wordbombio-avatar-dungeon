@@ -460,6 +460,10 @@ body {
   user-select: text;
 }
 
+#word:dir(rtl) {
+  letter-spacing: 0;
+}
+
 @keyframes shake {
   25% {
     transform: translateX(-6px);
