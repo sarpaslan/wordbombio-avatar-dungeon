@@ -162,6 +162,52 @@ test("the Warden catches a player it sees, and a friend's word at the cage sets 
   assert.deepEqual(t.errors, []);
 });
 
+test("a player who leaves and joins again keeps their run and stays in the cage, also over a restart", async () => {
+  let t = open(["Ann", "Bob"]);
+  await begin(t);
+  const w = warden(t);
+  game(t).state.wakeAt = t.now();
+  move(t, "s1", w.x + 0.7, w.z);
+  t.advance(300);
+  game(t).state.wakeAt = t.now() + 600_000;
+  Object.assign(game(t).state.people.s1, { score: 150, words: 7, xp: 9 });
+  const run = structuredClone(game(t).state.people.s1);
+  assert.equal(run.s, CAGED);
+
+  const back = (sid: string) => {
+    const { userId } = t.game.players.get(sid)!;
+    t.leave(sid);
+    t.advance(1000);
+    const player = t.join({ name: "Ann", userId, spectating: true });
+    assert.equal(game(t).state.people[player.sid], undefined);
+    t.change(player.sid, { spectating: false });
+    t.advance(300);
+    return player.sid;
+  };
+  const second = back("s1");
+  assert.deepEqual(game(t).state.people[second], run);
+  assert.equal(game(t).state.people.s1, undefined);
+  const e = explorer(t, second);
+  assert.equal(e.mode, CAGED);
+  assert.ok(inCage(level(t), e.x, e.z), "Ann is back in the cage");
+
+  t.leave(second);
+  t = t.restart();
+  t.advance(200);
+  const third = t.join({ name: "Ann", userId: "u1" }).sid;
+  t.advance(300);
+  assert.deepEqual(game(t).state.people[third], run);
+  assert.equal(explorer(t, third).mode, CAGED);
+
+  t.leave(third);
+  t.stop();
+  const fourth = t.join({ name: "Ann", userId: "u1" }).sid;
+  assert.equal(game(t).state.people[fourth].score, 0);
+  await begin(t);
+  assert.deepEqual([game(t).state.people[fourth].score, explorer(t, fourth).mode], [0, FREE]);
+  assert.deepEqual(t.errors, []);
+});
+
 test("a ward word stuns a Warden in reach", async () => {
   const t = open(["Ann", "Bob"]);
   await begin(t);

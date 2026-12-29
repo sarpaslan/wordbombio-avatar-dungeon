@@ -55,6 +55,7 @@ export interface Beacon {
 }
 
 export interface Person {
+  u: string;
   s: number;
   score: number;
   caught: number;
@@ -247,7 +248,7 @@ export function dungeon(
       return mask;
     };
     const person = (sid: string): Person => (state().people[sid] ??= {
-      s: FREE, score: 0, caught: 0, words: 0, xp: 0, fleet: 0, frost: 0, shell: 0,
+      u: game.players.get(sid)?.userId ?? "", s: FREE, score: 0, caught: 0, words: 0, xp: 0, fleet: 0, frost: 0, shell: 0,
       shields: 0, chain: 0, chainUntil: 0, slowedUntil: 0, safeUntil: 0,
     });
     const clearOf = (x: number, z: number, r: number) => clearAt(level, x, z, r);
@@ -300,12 +301,20 @@ export function dungeon(
     };
     if (!game.started) lobbyDoors();
 
-    const drop = (sid: string) => {
+    const drop = ({ sid, userId }: HostedPlayer) => {
       const e = explorer(sid);
-      if (e) lastSpot.set(sid, { x: e.x, z: e.z });
+      if (e) lastSpot.set(userId, { x: e.x, z: e.z });
       world.drop(sid);
     };
-    const comeback = (sid: string): { x: number; z: number; mode: number } => {
+    const reclaim = ({ sid, userId }: HostedPlayer) => {
+      const { people } = state();
+      if (!game.started || people[sid]) return;
+      const old = Object.keys(people).find((k) => people[k].u === userId && !game.players.has(k));
+      if (!old) return;
+      people[sid] = people[old];
+      delete people[old];
+    };
+    const comeback = ({ sid, userId }: HostedPlayer): { x: number; z: number; mode: number } => {
       const s = state();
       const st = s.people[sid]?.s ?? FREE;
       const live = s.phase !== "wait" && !!s.endsAt;
@@ -314,25 +323,26 @@ export function dungeon(
         const c = level.court;
         return { x: (c.x0 + c.x1) / 2 + (rand() - 0.5) * 4, z: (c.z0 + c.z1) / 2, mode: ESCAPED };
       }
-      const last = lastSpot.get(sid);
-      lastSpot.delete(sid);
-      if (live && last && clearOf(last.x, last.z, RADIUS)) return { ...last, mode: FREE };
+      const last = lastSpot.get(userId);
+      lastSpot.delete(userId);
+      if (live && last && !insideCage(last.x, last.z) && clearOf(last.x, last.z, RADIUS)) return { ...last, mode: FREE };
       return { ...freeSpawn(world.all("explorer")), mode: FREE };
     };
     const place = (player: HostedPlayer) => {
       if (player.spectating) {
-        drop(player.sid);
+        drop(player);
         return;
       }
+      reclaim(player);
       const p = person(player.sid);
       if (explorer(player.sid)) return;
-      world.spawn("explorer", { owner: player.sid, ...comeback(player.sid), shut: closed(), fleet: p.fleet, slow: p.slowedUntil > game.now() ? 1 : 0 });
+      world.spawn("explorer", { owner: player.sid, ...comeback(player), shut: closed(), fleet: p.fleet, slow: p.slowedUntil > game.now() ? 1 : 0 });
       if (game.started) fill();
     };
 
     game.on("join", ({ player }) => place(player));
     game.on("change", ({ player }) => place(player));
-    game.on("leave", ({ player }) => drop(player.sid));
+    game.on("leave", ({ player }) => drop(player));
     game.on("languages", () => {
       if (game.started) void ready().then(fill);
     });
