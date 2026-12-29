@@ -678,6 +678,7 @@ async function main() {
     pixels: [650000, 1850000],
     sharp: [1.15, touch ? 1.6 : 2],
     least: 0.7,
+    fast: true,
     idle: () => (!playing() ? 10000 : watching ? Infinity : 45000),
   });
   canvas.addEventListener("webglcontextlost", (e) => {
