@@ -16,7 +16,7 @@
     "preview": "node run-preview.js"
   },
   "dependencies": {
-    "@wordbombio/avatar-toolkit": "^0.1.1",
+    "@wordbombio/avatar-toolkit": "^1.0.0",
     "@wordbombio/sdk": "^5.16.1",
     "tsx": "^4.19.2"
   },
