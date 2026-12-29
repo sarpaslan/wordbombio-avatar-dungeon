@@ -685,15 +685,9 @@ async function main() {
     lost = true;
   });
   canvas.addEventListener("webglcontextrestored", async () => {
-    avatars?.dispose();
-    avatars = null;
-    monsters = false;
-    shown.clear();
-    for (const v of wardens.values()) v.dressed = false;
     renderer = new Renderer(gl);
     charms.renderer = renderer;
     void renderer.textures().catch((e) => console.warn(e));
-    dress();
     await renderer.ready();
     levelRef = null;
     lost = false;
