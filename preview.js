@@ -39,6 +39,7 @@ export default (world, wb) => {
       return views.get(sid);
     },
     end: stop, abort: stop,
+    get seated() { return [...game.players.values()]; },
   };
   const on = wb.on;
   wb.on = (name, fn) => {
