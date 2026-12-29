@@ -22,4 +22,5 @@ bot.mode({ client: new URL("./client", import.meta.url), watch: process.argv.inc
 bot.boards.set(boards).catch((e) => console.error("[avatar-dungeon] the leaderboard isn't set up", e));
 
 bot.on("error", (e) => console.error("[avatar-dungeon]", e));
+bot.stopWith();
 console.log(`[avatar-dungeon] ${bot.me.name} is hosting Avatar Dungeon`);
