@@ -1,7 +1,6 @@
 const FILES = [
   "amb_dungeon",
   "torch_loop",
-  "music_hunt",
   "beacon_word",
   "beacon_lit",
   "gate_open",
@@ -44,7 +43,8 @@ const MIX = {
   rescue: 0.21,
 };
 
-const LOOPS = ["amb_dungeon", "torch_loop", "music_hunt"];
+const TUNE = "music_hunt";
+const LOOPS = ["amb_dungeon", "torch_loop", TUNE];
 const PERIOD = { amb_dungeon: 30, torch_loop: 10, music_hunt: 40 };
 const DRONE = "dungeon_drone";
 const PAD = 0.25;
@@ -56,6 +56,9 @@ export class Sound {
     this.wb = wb;
     this.ctx = null;
     this.master = null;
+    this.songs = null;
+    this.own = null;
+    this.asked = new Set();
     this.buffers = new Map();
     this.loops = new Map();
     this.awake = false;
@@ -69,9 +72,8 @@ export class Sound {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
     this.ctx = new A();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = this.volume();
-    this.master.connect(this.ctx.destination);
+    this.master = this.bus(this.volume());
+    this.songs = this.bus(this.tune());
     this.ctx.addEventListener("statechange", () => {
       if (this.ctx.state === "running") for (const name of this.wbLoops) this.wb.playLoop(name);
     });
@@ -84,10 +86,7 @@ export class Sound {
       }
     };
     for (const type of ["pointerdown", "keydown", "touchend", "mousedown"]) addEventListener(type, wake, { capture: true, passive: true });
-    wb.on("volume", () => {
-      if (this.awake) this.preload();
-      if (this.master) this.master.gain.setTargetAtTime(this.volume(), this.ctx.currentTime, 0.05);
-    });
+    wb.on("volume", () => this.level());
     document.addEventListener("visibilitychange", () => {
       if (!this.ctx) return;
       if (document.hidden) this.ctx.suspend().catch(() => {});
@@ -95,24 +94,60 @@ export class Sound {
     });
   }
 
+  bus(level) {
+    const gain = this.ctx.createGain();
+    gain.gain.value = level;
+    gain.connect(this.ctx.destination);
+    return gain;
+  }
+
   preload() {
-    if (this.loading || !this.volume()) return;
-    this.loading = true;
-    for (const name of FILES) {
-      fetch(`sounds/${name}.mp3`, { priority: "low" })
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-        .then((b) => this.ctx.decodeAudioData(b))
-        .then((buf) => {
-          this.buffers.set(name, buf);
-          if (LOOPS.includes(name)) this.startLoop(name);
-        })
-        .catch(() => {});
-    }
+    if (this.volume()) for (const name of FILES) this.load(name);
+    if (this.tune()) this.load(TUNE);
+  }
+
+  load(name) {
+    if (this.asked.has(name)) return;
+    this.asked.add(name);
+    fetch(`sounds/${name}.mp3`, { priority: "low" })
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => this.ctx.decodeAudioData(b))
+      .then((buf) => {
+        this.buffers.set(name, buf);
+        if (LOOPS.includes(name)) this.startLoop(name);
+      })
+      .catch(() => {});
+  }
+
+  level() {
+    if (!this.ctx) return;
+    if (this.awake) this.preload();
+    this.master.gain.setTargetAtTime(this.volume(), this.ctx.currentTime, 0.05);
+    this.songs.gain.setTargetAtTime(this.tune(), this.ctx.currentTime, 0.05);
   }
 
   volume() {
     const v = this.wb.volume;
     return typeof v === "number" && v >= 0 ? v : 1;
+  }
+
+  tune() {
+    return this.own === null ? this.wb.musicVolume : this.wb.masterVolume * this.own;
+  }
+
+  get singing() {
+    return (this.own ?? this.wb.musicVolume) > 0;
+  }
+
+  sing(on) {
+    const { musicVolume, masterVolume } = this.wb;
+    this.own = on ? (masterVolume && musicVolume / masterVolume) || 1 : 0;
+    this.level();
+    this.drone();
+  }
+
+  drone() {
+    this.wbLoop(DRONE, this.mode !== "" && this.own !== 0);
   }
 
   startLoop(name) {
@@ -127,7 +162,7 @@ export class Sound {
     src.loopEnd = PAD + period;
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
-    src.connect(gain).connect(this.master);
+    src.connect(gain).connect(name === TUNE ? this.songs : this.master);
     src.start(0, PAD + Math.random() * period);
     this.loops.set(name, { src, gain, level: 0 });
     this.loop(name, this.levels.get(name) ?? 0);
@@ -148,8 +183,8 @@ export class Sound {
     const next = this.wb.started === false ? "" : mode;
     if (next === this.mode) return;
     this.mode = next;
-    this.wbLoop(DRONE, next !== "");
-    this.loop("music_hunt", next === "hunt" ? 1 : 0);
+    this.drone();
+    this.loop(TUNE, next === "hunt" ? 1 : 0);
   }
 
   hear(x, z) {

@@ -78,11 +78,21 @@ function drawStick(stick) {
   }
 }
 
-function buttons(watchNext) {
+function buttons(watchNext, sound) {
   let watching = false;
+  let singing = sound.singing;
   const help = { id: "help", label: "How to play", icon: "?", onClick: () => wb.alert({ title: "How to play", text: HELP }) };
   const watch = { id: "watch", label: "Watch the next player", icon: "\u{1F441}", key: "Tab", onClick: () => watchNext() };
-  const put = () => wb.setButtons(watching ? [watch, help] : [help]);
+  const put = () => {
+    const music = { id: "music", label: "Music", icon: "\u266A", on: singing, onClick: (on) => { sound.sing(on); tuned(); } };
+    wb.setButtons(watching ? [watch, help, music] : [help, music]);
+  };
+  const tuned = () => {
+    if (singing === sound.singing) return;
+    singing = sound.singing;
+    put();
+  };
+  wb.on("volume", tuned);
   put();
   return (on) => {
     if (on === watching) return;
@@ -398,7 +408,7 @@ async function main() {
     }
     watch = next || first;
   };
-  const showWatch = buttons(watchNext);
+  const showWatch = buttons(watchNext, sound);
   dashButton(world);
   world.on("cue", ({ entity, name, mine }) => {
     if (name !== "dash") return;
