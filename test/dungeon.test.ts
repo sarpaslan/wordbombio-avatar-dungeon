@@ -8,6 +8,11 @@ import { END_MS, dungeon, options, type Game, type Pools } from "../src/dungeon.
 
 type Values = { journey?: "sprint" | "expedition"; minutes?: number; warden?: "calm" | "normal" | "relentless"; prompts?: "easy" | "normal" | "hard" };
 
+function rolls() {
+  let n = 7;
+  return () => (n = (n * 48271) % 2147483647) / 2147483647;
+}
+
 function open(names: string[], values: Values = {}, escaped?: ReturnType<typeof countEscapes>) {
   const words = createTestWords();
   const pools: Pools = {
@@ -15,7 +20,7 @@ function open(names: string[], values: Values = {}, escaped?: ReturnType<typeof 
     normal: words.pool({ difficulty: [0.3, 0.6] }),
     hard: words.pool({ difficulty: [0.6, 0.9] }),
   };
-  const t = createTestGame(dungeon(pools, () => 7, undefined, escaped), {
+  const t = createTestGame(dungeon(pools, () => 7, rolls(), escaped), {
     world: def,
     words,
     players: names.map((name) => ({ name })),
