@@ -6,6 +6,7 @@ import { Journal } from "./journal.js";
 import { Charms } from "./charms.js";
 import { FLOORS } from "./progression.js";
 import { Sound } from "./audio.js";
+import { createPace } from "./_sdk/pace.js";
 
 const wb = window.wb;
 const $ = (id) => document.getElementById(id);
@@ -502,6 +503,7 @@ async function main() {
     const mine = d.sid && d.sid === wb.me?.sid;
     if (n === "begin") {
       over = false;
+      pace.wake();
       closeEntry();
       coolDash(0);
       journal.close();
@@ -659,8 +661,13 @@ async function main() {
   const wardens = new Map();
   const wardensHere = new Set();
   const fr = { time: 0, torch: 1, cut: false, cutX: 0, cutZ: 0, avatars: null, danger: 0, flash: 0, ambient: 0.05, fade: 1 };
-  let lite = modest;
-  let slowFrames = 0;
+  const pace = createPace({
+    tier: modest ? 0 : 1,
+    pixels: [650000, 1850000],
+    sharp: [1.15, touch ? 1.6 : 2],
+    least: 0.7,
+    idle: () => (!playing() ? 10000 : watching ? Infinity : 45000),
+  });
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     lost = true;
@@ -678,6 +685,7 @@ async function main() {
     await renderer.ready();
     levelRef = null;
     lost = false;
+    pace.rest(2500);
   });
   const DRIPS = ["drip_a", "drip_b", "drip_c"];
 
@@ -789,18 +797,14 @@ async function main() {
 
   const frame = (now) => {
     requestAnimationFrame(frame);
-    if (lost) return;
+    if (lost || pace.skip(now)) return;
     const dt = last ? Math.min(100, now - last) / 1000 : 0.016;
     last = now;
     const time = now / 1000;
-    if (!lite && !document.hidden) {
-      slowFrames = Math.max(0, slowFrames + (dt > .033 ? 1 : -1));
-      if (slowFrames > 40) lite = true;
-    }
-    const pixels = Math.max(1,canvas.clientWidth * canvas.clientHeight);
-    const dpr = Math.min(lite ? 1.15 : touch ? 1.6 : 2, window.devicePixelRatio || 1, Math.sqrt((lite ? 650000 : 1850000) / pixels));
-    const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-    const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    pace.frame(now);
+    if (pace.wants !== pace.tier) pace.grade(pace.wants, 1200);
+    const lite = pace.tier === 0;
+    const [w, h] = pace.size(canvas.clientWidth, canvas.clientHeight);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
