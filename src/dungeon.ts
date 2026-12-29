@@ -1,4 +1,4 @@
-import { WordBombError, solves, type HostedGame, type HostedPlayer, type SyllablePool } from "@wordbombio/sdk";
+import { solves, type HostedGame, type HostedPlayer, type SyllablePool } from "@wordbombio/sdk";
 import type { Ent } from "@wordbombio/sdk/world";
 import { ASLEEP, CAGED, CHASE, ESCAPED, FEAST, FREE, HUNT, PATROL, STUNNED } from "../client/world.js";
 import { BEACON_REACH, CAGE_DOOR, CAGE_REACH, GATE, RADIUS, WARD_REACH, WARDEN_R, beaconsFor, levelOf, type Level, type LevelKey } from "../client/level.js";
@@ -110,7 +110,6 @@ export const POINTS = { letter: 1, word: 10, light: 20, rescue: 30, ward: 15, es
 
 const BRAIN_MS = 100;
 const NOTE_MS = 1000;
-const PASSING = new Set(["GAME_SERVER_DOWN", "RATE_LIMITED", "TIMEOUT"]);
 const EASIER: Record<Difficulty, Difficulty> = { easy: "easy", normal: "easy", hard: "normal" };
 
 interface Noise {
@@ -223,7 +222,6 @@ export function dungeon(
     const brains = new Map<number, Brain>();
     let traps: Site[] = [];
 
-    const seated = () => [...game.players.values()].filter((p) => !p.spectating);
     const explorer = (sid: string): Ent | undefined => world.all("explorer").find((e) => e.owner === sid);
     const wardens = (): Ent[] => world.all("warden");
     const brainOf = (w: Ent): Brain => {
@@ -377,10 +375,10 @@ export function dungeon(
       if (best) best.noise = { x, z, at: game.now() };
     };
 
-    const finish = () => {
-      const signal = game.signal;
+    const finish = async () => {
       const s = state();
-      const ranked = seated()
+      const { seated } = game;
+      const ranked = seated
         .map((p) => p.sid)
         .filter((sid) => s.people[sid])
         .sort((a, b) => {
@@ -390,16 +388,13 @@ export function dungeon(
           const eb = pb.s === ESCAPED ? 1 : 0;
           return eb - ea || pb.score - pa.score;
         });
+      if (!ranked.length) return game.abort();
       const scores: Record<string, number> = {};
       for (const sid of ranked) scores[sid] = s.people[sid].score;
-      const out = s.floor === s.floors ? seated().filter((p) => s.people[p.sid]?.s === ESCAPED) : [];
+      const out = s.floor === s.floors ? seated.filter((p) => s.people[p.sid]?.s === ESCAPED) : [];
       const journey: Journey = s.floors === 3 ? "expedition" : "sprint";
-      const ending = !ranked.length ? game.abort() : out.length ? game.end({ ranking: ranked, scores }) : game.end({ ranking: ranked, outcome: "loss", scores });
-      ending.then(() => {
-        if (out.length) escaped(out, journey);
-      }).catch((e) => {
-        if (!signal.aborted && e instanceof WordBombError && PASSING.has(e.code)) game.after(3_000, finish);
-      });
+      await game.end(out.length ? { ranking: ranked, scores } : { ranking: ranked, outcome: "loss", scores });
+      if (out.length) escaped(out, journey);
     };
 
     let ending = false;
@@ -622,7 +617,7 @@ export function dungeon(
     };
 
     const enterFloor = (floor: number, endsAt: number) => {
-      const players = seated().length;
+      const players = game.seated.length;
       const previous = state().people;
       build(players, floor);
       const { need } = beaconsFor(players);
@@ -647,7 +642,7 @@ export function dungeon(
       for (const p of Object.values(state().people)) {
         Object.assign(p, { s: FREE, chainUntil: 0, safeUntil: 0, slowedUntil: 0, shields: p.shell });
       }
-      for (const p of seated()) {
+      for (const p of game.seated) {
         const stats = person(p.sid);
         const e = explorer(p.sid);
         if (e) world.set(e, { fleet: stats.fleet });
@@ -735,7 +730,7 @@ export function dungeon(
         }
       }
       thinkAll();
-      const people = seated().filter((p) => s.people[p.sid] && explorer(p.sid));
+      const people = game.seated.filter((p) => s.people[p.sid] && explorer(p.sid));
       const free = people.filter((p) => s.people[p.sid].s === FREE);
       const leaving = !!door(CAGE_DOOR)?.open && people.some((p) => s.people[p.sid].s === CAGED);
       if (people.length) emptySince = 0;
@@ -852,7 +847,7 @@ export function dungeon(
           beacon.echo = null;
           beacon.p = {};
           p.score += POINTS.light + (beacon.volatile ? 15 : 0);
-          for (const member of seated()) person(member.sid).xp++;
+          for (const member of game.seated) person(member.sid).xp++;
           game.emit("lit", { i, sid: player.sid });
           if (s.beacons.every((x) => x.lit)) {
             s.gate = true;
