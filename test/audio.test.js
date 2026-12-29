@@ -53,6 +53,23 @@ test("the music starts at Word Bomb's Music level, and the Music button decides 
   assert.equal(t.drone.size, 1);
 });
 
+test("the Music button pressed while Word Bomb is muted starts the music at its Music level when the sound is back", () => {
+  const t = page({ volume: 0, musicVolume: 0, masterVolume: 0 });
+  t.tap();
+  t.sound.music("hunt");
+  t.sound.sing(true);
+  assert.equal(t.sound.singing, true);
+  t.change({ volume: 0.4, musicVolume: 0.2, masterVolume: 0.8 });
+  assert.deepEqual(t.now(), [0.4, 0.2]);
+  t.change({ musicVolume: 0, masterVolume: 0.4 });
+  assert.deepEqual(t.now(), [0.4, 0.1]);
+  t.change({ volume: 0, masterVolume: 0 });
+  t.sound.sing(false);
+  t.change({ volume: 0.4, musicVolume: 0.2, masterVolume: 0.8 });
+  assert.equal(t.sound.singing, false);
+  assert.deepEqual(t.now(), [0.4, 0]);
+});
+
 test("with the effects at 0 only the music loads and plays", () => {
   const t = page({ volume: 0, musicVolume: 0.6, masterVolume: 1 });
   t.tap();

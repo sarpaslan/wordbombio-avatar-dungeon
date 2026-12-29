@@ -58,6 +58,7 @@ export class Sound {
     this.master = null;
     this.songs = null;
     this.own = null;
+    this.due = false;
     this.asked = new Set();
     this.buffers = new Map();
     this.loops = new Map();
@@ -86,7 +87,10 @@ export class Sound {
       }
     };
     for (const type of ["pointerdown", "keydown", "touchend", "mousedown"]) addEventListener(type, wake, { capture: true, passive: true });
-    wb.on("volume", () => this.level());
+    wb.on("volume", () => {
+      if (this.due && wb.masterVolume > 0) this.sing(true);
+      else this.level();
+    });
     document.addEventListener("visibilitychange", () => {
       if (!this.ctx) return;
       if (document.hidden) this.ctx.suspend().catch(() => {});
@@ -136,12 +140,14 @@ export class Sound {
   }
 
   get singing() {
-    return (this.own ?? this.wb.musicVolume) > 0;
+    return this.due || (this.own ?? this.wb.musicVolume) > 0;
   }
 
   sing(on) {
     const { musicVolume, masterVolume } = this.wb;
-    this.own = on ? (masterVolume && musicVolume / masterVolume) || 1 : 0;
+    this.due = on && masterVolume === 0;
+    if (this.due) this.own = null;
+    else this.own = on ? musicVolume / masterVolume || 1 : 0;
     this.level();
     this.drone();
   }
